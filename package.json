@@ -1,0 +1,5 @@
+{
+  "name":"@hydra-mesh/audio-fusion","version":"0.1.0","type":"module","files":["dist"],"main":"./dist/index.js","types":"./dist/index.d.ts","exports":{".":{"types":"./dist/index.d.ts","import":"./dist/index.js"}},
+  "scripts":{"build":"tsc && cp src/meter.js dist/","test":"node --test tests/*.test.js","site":"npm run build && npm run build --prefix demo && mkdir -p site && cp -r dist demo/index.html demo/style.css demo/app.js demo/benchmark.js demo/peer.js demo/THIRD-PARTY-NOTICES.md site/"},
+  "devDependencies":{"typescript":"5.9.3","playwright":"1.56.1"}
+}

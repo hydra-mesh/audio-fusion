@@ -1,0 +1,47 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {createAudioFusion} from '../dist/index.js'
+const frame=(seq,id='a',value=.25,rate=16000)=>({id,seq,time:20*seq,pcm:new Float32Array(rate/50).fill(value)})
+test('reorder, offset, duplicates, gaps, restart and cleanup',()=>{
+ const e=createAudioFusion()
+ e.addSource('a',16000)
+ for(const i of [1,0,1,3]) e.pushFrame(frame(i))
+ assert.equal(e.pull(140)[0],0)
+ assert.equal(e.pull(160)[0],.25)
+ assert.equal(e.pull(180)[0],.25)
+ assert.equal(e.pull(200)[0],0)
+ e.pushFrame(frame(0))
+ assert.equal(e.getStats()[0].dropped,2)
+ e.removeSource('a')
+ e.addSource('a',48000)
+ e.pushFrame({...frame(0,'a',-3,48000),time:60})
+ assert.equal(e.pull(220)[319],-1)
+ e.stop()
+ assert.deepEqual(e.getStats(),[])
+ assert.throws(()=>e.pushFrame(frame(1)))
+})
+test('two tones survive simultaneous capture at independent rates',()=>{
+ const e=createAudioFusion()
+ for(const [id,rate,hz,level] of [['a',44100,300,.5],['b',48000,700,.1]]){
+  e.addSource(id,rate)
+  for(let i=0;i<60;i++){
+   const f=frame(i,id,0,rate)
+   f.pcm=f.pcm.map((_,j)=>level*Math.sin(2*Math.PI*hz*j/rate))
+   e.pushFrame(f)
+  }
+ }
+ let out
+ for(let i=0;i<60;i++)out=e.pull(i*20+160)
+ for(const hz of [300,700])assert.ok(out.reduce((s,x,i)=>s+x*Math.sin(2*Math.PI*hz*i/16000),0)/160>.035)
+ assert.ok(Math.abs(e.getStats().reduce((s,x)=>s+x.gain,0)-1)<1e-6)
+})
+test('overflow, invalid frames, silence and fallback',()=>{
+ const e=createAudioFusion()
+ e.addSource('a',16000)
+ e.addSource('b',16000)
+ assert.throws(()=>e.pushFrame(frame(-1)))
+ for(let i=0;i<200;i++)e.pushFrame(frame(i))
+ assert.equal(e.getStats()[0].buffered,128)
+ assert.equal(e.pull(160+199*20)[0],.25)
+ assert.ok(e.pull(4160).every(x=>x===0))
+})
