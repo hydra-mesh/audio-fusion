@@ -36,7 +36,7 @@ self.onmessage = ({ data }) => {
         postMessage({ error: String(e) });
     }
     finally {
-        if (data.frame)
+        if ('frame' in data)
             postMessage({ ack: true });
     }
 };

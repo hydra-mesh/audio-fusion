@@ -6,12 +6,13 @@ test('cancel pending permission, release late track and allow retry', async t=>{
   let contexts=0, tracks=0, requests=0
   const permission=Promise.withResolvers()
   const requested=Promise.withResolvers()
-  const stream={getTracks:()=>[{stop(){tracks++}}]}
+  const track=Object.assign(new EventTarget(),{readyState:'live',stop(){tracks++}})
+  const stream={getTracks:()=>[track],getAudioTracks:()=>[track]}
   class Context {
     sampleRate=48000
     audioWorklet={addModule:async()=>{}}
     resume(){return Promise.resolve()}
-    close(){contexts++;this.state='closed'}
+    async close(){contexts++;this.state='closed'}
     createMediaStreamSource(){return {connect:node=>node}}
   }
   class Node {

@@ -159,7 +159,12 @@ $('mic').onclick=async () => {
         }
       }
       s.engine.pushFrame({...frame,id:'local'})
-    },ticket.signal)
+    },ticket.signal,error=>{
+      if(session!==s || ticket!==s.ticket)return
+      if(error instanceof RangeError)return status('Skipped invalid microphone block.')
+      stopMic(s)
+      status('Capture stopped. Check the device and enable the microphone again.')
+    })
     if(session!==s || ticket!==s.ticket)return stop()
     s.stop=stop
     $('mic').textContent='Stop microphone'

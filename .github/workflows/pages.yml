@@ -34,6 +34,7 @@ jobs:
       - run: |
           python3 -m http.server 3081 -d site &
           SYSTEM_CHROME=1 node diagnostics/smoke.mjs http://127.0.0.1:3081/ chromium
+          SYSTEM_CHROME=1 node diagnostics/faults.mjs http://127.0.0.1:3081/ chromium
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.endurance
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:

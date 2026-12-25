@@ -25,5 +25,5 @@ self.onmessage=({data})=>{
     else if(data.remove!==undefined)engine.removeSource(data.remove)
     else engine.pushFrame(data.frame)
   }catch(e){postMessage({error:String(e)})}
-  finally{if(data.frame)postMessage({ack:true})}
+  finally{if('frame' in data)postMessage({ack:true})}
 }

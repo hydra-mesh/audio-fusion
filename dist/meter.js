@@ -6,12 +6,13 @@ class Capture extends AudioWorkletProcessor {
     this.offset=0
     this.seq=0
   }
-  process([channels]){
-    const input=channels[0]
-    if(!input)return true
-    for(let i=0;i<input.length;i++){
+  /** Keep the capture clock advancing while an input channel is disconnected. */
+  process([channels],outputs){
+    const input=channels?.[0]
+    const length=outputs[0][0].length
+    for(let i=0;i<length;i++){
       if(this.offset===0)this.frame=this.pool.pop()
-      if(this.frame)this.frame[this.offset]=input[i]
+      if(this.frame)this.frame[this.offset]=input?.[i]??0
       if(++this.offset===sampleRate/50){
         const pcm=this.frame
         if(pcm)this.port.postMessage({seq:this.seq,pcm},[pcm.buffer])

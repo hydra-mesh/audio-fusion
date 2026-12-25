@@ -3,9 +3,32 @@ export type Frame = {id:string, seq:number, time:number, pcm:Float32Array}
 export type Stats = {id:string,gain:number,rms:number,buffered:number,dropped:number,missing:number,driftPpm:number,resets:number}
 const clamp = (x:number,min:number,max:number)=>Math.max(min, Math.min(max,x))
 
+// Leave enough precision for sample positions on a 16 kHz timeline.
+const validTime = (ms:number)=>Number.isFinite(ms) && Math.abs(ms)<=Number.MAX_SAFE_INTEGER/16
+
+/** Apply the same defaults and validation before opening either kind of mixer. */
+function settings(options:Options){
+  if(!options || typeof options!=='object' || Array.isArray(options))throw new TypeError('Expected mixer options')
+  const {mode='equal',latencyMs=160}=options
+  if(!['equal','adaptive','naive'].includes(mode))throw new RangeError('mode')
+  if(!Number.isFinite(latencyMs)||latencyMs<0||latencyMs>2000)throw new RangeError('latencyMs')
+  return {mode,latencyMs}
+}
+
+/** Take a bounded snapshot before conversion so an overdriven input cannot overflow. */
+function normalize(pcm:Float32Array){
+  const copy=new Float32Array(pcm.length)
+  for(let i=0;i<copy.length;i++){
+    const sample=pcm[i]
+    if(!Number.isFinite(sample))return
+    copy[i]=clamp(sample,-1,1)
+  }
+  return copy
+}
+
 // Box integration at a fixed ratio, then interpolate fractional clock offsets.
 function convert(input:Float32Array,rate:number){
-  if(rate===16000) return input.slice()
+  if(rate===16000) return input
   const out=new Float32Array(320)
   const ratio=rate/16000
   for(let i=0;i<320;i++){
@@ -36,16 +59,17 @@ class Source {
   constructor(readonly id:string, readonly rate:number){}
   /** Validate a packet before changing the clock or replacing queued audio. */
   push({seq,time,pcm}:Frame,naive:boolean){
-    if(!Number.isSafeInteger(seq)||seq<0||!Number.isFinite(time)||!(pcm instanceof Float32Array)||pcm.length!==this.rate/50)
+    if(!Number.isSafeInteger(seq)||seq<0||!validTime(time)||!(pcm instanceof Float32Array)||pcm.length!==this.rate/50)
       throw new RangeError('Expected timestamped mono 20 ms PCM')
-    if(!pcm.every(Number.isFinite) || (!naive && seq>this.latest && time<this.latestTime-100)){
+    const samples=normalize(pcm)
+    if(!samples || (!naive && seq>this.latest && time<this.latestTime-100)){
       this.dropped++
       return
     }
     // A suspended producer can resume far behind the running playout cursor.
     // Re-anchor before late rejection, only on newer capture timestamps.
     if(this.latest>=0 && seq>this.latest && !naive &&
-      Math.abs(time-this.anchor-seq*20-(seq-this.first)*20*this.driftPpm/1e6)>100){
+      Math.abs(time-this.anchor-(seq-this.first)*20-(seq-this.first)*20*this.driftPpm/1e6)>100){
       this.queue.clear()
       this.cursor=-Infinity
       this.latest=-1
@@ -53,10 +77,10 @@ class Source {
       this.resets++
     }
     if(this.queue.has(seq)||seq<this.cursor){this.dropped++;return}
-    if(this.latest<0){this.first=seq;this.anchor=time-seq*20}
+    if(this.latest<0){this.first=seq;this.anchor=time}
     const elapsed=(seq-this.first)*20
     if(seq>this.latest && elapsed>=2000 && !naive){
-      const ppm=1e6*(time-this.anchor-seq*20)/elapsed
+      const ppm=1e6*(time-this.anchor-(seq-this.first)*20)/elapsed
       this.driftPpm+=0.05*(clamp(ppm,-1000,1000)-this.driftPpm)
     }
     if(seq>this.latest){this.latest=seq;this.latestTime=time}
@@ -66,28 +90,31 @@ class Source {
       if(seq<oldest)return
       this.queue.delete(oldest)
     }
-    this.queue.set(seq,convert(pcm,this.rate))
+    this.queue.set(seq,convert(samples,this.rate))
   }
   /** Convert mixer milliseconds to a fractional sample in this source's clock. */
   private position(t:number){
-    return (t-this.anchor-this.first*20)*16/(1+this.driftPpm/1e6)+this.first*320
+    return (t-this.anchor)*16/(1+this.driftPpm/1e6)
   }
   /** Read one playout block, advancing the aligned cursor even during silence. */
   read(t:number,naive:boolean){
     if(!this.queue.size){
-      if(!naive && this.latest>=0)this.cursor=Math.floor(this.position(t)/320)
+      if(!naive && this.latest>=0)this.cursor=this.first+Math.floor(this.position(t)/320)
       this.gain=this.rms=0
       this.missing++
       return false
     }
-    const target=naive ? this.queue.keys().next().value! * 320 : this.position(t)
-    const base=Math.floor(target/320)
-    this.cursor=base
-    for(const k of this.queue.keys()) if(k<base)this.queue.delete(k)
+    const target=naive ? 0 : this.position(t)
+    const relative=Math.floor(target/320)
+    const base=naive ? this.queue.keys().next().value! : this.first+relative
+    if(!naive){
+      this.cursor=base
+      for(const k of this.queue.keys()) if(k<base)this.queue.delete(k)
+    }
     const a=this.queue.get(base), b=this.queue.get(base+1)
     if(naive)this.queue.delete(base)
     let energy=0, count=0
-    const offset=target-base*320
+    const offset=target-relative*320
     for(let i=0;i<320;i++){
       const p=offset+i,j=Math.floor(p), f=p-j
       const x=j<320?a?.[j]:b?.[j-320]
@@ -111,9 +138,8 @@ class Source {
 }
 
 /** Create an independent mixer with caller-paced 20 ms playout. */
-export function createAudioFusion({mode='equal',latencyMs=160}:Options={}){
-  if(!['equal','adaptive','naive'].includes(mode))throw new RangeError('mode')
-  if(!Number.isFinite(latencyMs)||latencyMs<0||latencyMs>2000)throw new RangeError('latencyMs')
+export function createAudioFusion(options:Options={}){
+  const {mode,latencyMs}=settings(options)
   const sources=new Map<string,Source>()
   let stopped=false,last=-Infinity
   function active(){if(stopped)throw new Error('Stopped')}
@@ -129,6 +155,7 @@ export function createAudioFusion({mode='equal',latencyMs=160}:Options={}){
     /** Submit a mono packet with a capture timestamp in milliseconds. */
     pushFrame(frame:Frame){
       active()
+      if(typeof frame?.id!=='string' || !frame.id)throw new TypeError('Expected frame with source ID')
       const s=sources.get(frame.id)
       if(!s)throw new Error('Unknown source')
       s.push(frame,mode==='naive')
@@ -136,7 +163,7 @@ export function createAudioFusion({mode='equal',latencyMs=160}:Options={}){
     /** Return 320 mono samples at 16 kHz for mixer time minus latency. */
     pull(time:number){
       active()
-      if(!Number.isFinite(time)||time<=last)throw new RangeError('Expected increasing time')
+      if(!validTime(time)||time<=last)throw new RangeError('Expected increasing time')
       last=time
       const out=new Float32Array(320)
       const live=[...sources.values()].filter(s=>s.read(time-latencyMs,mode==='naive'))
@@ -161,19 +188,49 @@ export function createAudioFusion({mode='equal',latencyMs=160}:Options={}){
 export function createLiveFusion({onAudioFrame,onStats,onError,...options}:Options & {
   onAudioFrame:(pcm:Float32Array,time:number)=>void,onStats?:(stats:Stats[])=>void,onError?:(error:string)=>void
 }){
+  if(typeof onAudioFrame!=='function' || (onStats!==undefined && typeof onStats!=='function') ||
+    (onError!==undefined && typeof onError!=='function'))throw new TypeError('Expected mixer callbacks')
+  const config=settings(options)
+  if(typeof Worker!=='function')throw new DOMException('Module workers unavailable','NotSupportedError')
   const worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})
   let pending=0, stopped=false
-  worker.onerror=e=>onError?.(e.message)
-  worker.onmessage=({data})=>{
-    if(data.ack)pending--
-    if(data.error)onError?.(data.error)
-    if(data.stats)onStats?.(data.stats)
-    if(data.pcm){
-      worker.postMessage({ack:true})
-      onAudioFrame(data.pcm,data.time)
-    }
+  /** Detach all handlers before terminating, including on failed startup. */
+  function stop(){
+    if(stopped)return
+    stopped=true
+    worker.onmessage=worker.onerror=worker.onmessageerror=null
+    worker.terminate()
   }
-  worker.postMessage({options,origin:performance.timeOrigin})
+  /** Report asynchronously delivered failures without breaking acknowledgments. */
+  function report(message:string){
+    try{(onError??console.error)(message)}
+    catch(cause){console.error('Worker error handler failed',cause)}
+  }
+  /** Shut down before notifying the caller of a terminal worker error. */
+  function fail(message:string){
+    stop()
+    report(message)
+  }
+  worker.onerror=e=>{
+    e.preventDefault()
+    fail(e.message || 'Audio worker failed to load or run')
+  }
+  worker.onmessageerror=()=>fail('Audio worker message could not be decoded')
+  worker.onmessage=({data})=>{
+    if(stopped)return
+    if(data?.ack===true && pending>0){pending--;return}
+    if(typeof data?.error==='string'){report(data.error);return}
+    try{
+      if(Array.isArray(data?.stats))onStats?.(data.stats)
+      else if(data?.pcm instanceof Float32Array && data.pcm.length===320 &&
+        Number.isFinite(data.time) && data.pcm.every(Number.isFinite)){
+        worker.postMessage({ack:true})
+        onAudioFrame(data.pcm,data.time)
+      }else fail('Invalid audio worker message')
+    }catch(e){fail(String(e))}
+  }
+  try{worker.postMessage({options:config,origin:performance.timeOrigin})}
+  catch(e){stop();throw e}
   return {
     /** Open a source with a unique ID and sample rate in Hz. */
     addSource(id:string,rate:number){worker.postMessage({add:id,rate})},
@@ -187,13 +244,23 @@ export function createLiveFusion({onAudioFrame,onStats,onError,...options}:Optio
       return true
     },
     /** Terminate the worker and detach its callbacks. */
-    stop(){stopped=true;worker.onmessage=null;worker.onerror=null;worker.terminate()}
+    stop
   }
 }
 
 /** Start mono capture. Abort during setup or call the returned function to release the device. */
-export async function capture(callback:(frame:Omit<Frame,'id'> & {sampleRate:number})=>void, signal?:AbortSignal){
+export async function capture(
+  callback:(frame:Omit<Frame,'id'> & {sampleRate:number})=>void,
+  signal?:AbortSignal,
+  onError:(error:Error)=>void=console.error
+){
+  if(typeof callback!=='function' || typeof onError!=='function')throw new TypeError('Expected capture callbacks')
+  if(signal!==undefined && (typeof signal?.addEventListener!=='function' ||
+    typeof signal.removeEventListener!=='function'))throw new TypeError('Expected AbortSignal')
   signal?.throwIfAborted()
+  if(typeof AudioContext!=='function' || typeof AudioWorkletNode!=='function' ||
+    typeof globalThis.navigator?.mediaDevices?.getUserMedia!=='function')
+    throw new DOMException('Microphone capture requires Web Audio and media devices in a secure context','NotSupportedError')
   const ctx=new AudioContext()
   let stream:MediaStream|undefined,node:AudioWorkletNode|undefined
   let timer:number|undefined
@@ -202,15 +269,42 @@ export async function capture(callback:(frame:Omit<Frame,'id'> & {sampleRate:num
   const cancelled=new Promise<never>((_,reject)=>{
     cancel=()=>{stop();reject(signal?.reason)}
   })
-  signal?.addEventListener('abort',cancel)
+  /** Keep cleanup running even if the application's error handler fails. */
+  function report(e:unknown){
+    try{onError(e instanceof Error ? e : new Error(String(e)))}
+    catch(cause){console.error('Capture error handler failed',cause)}
+  }
+  /** A failed release must not prevent the remaining resources from closing. */
+  function release(action:()=>void){
+    try{action()}catch(e){report(e)}
+  }
+  /** Release every track, including a stream granted after cancellation. */
+  function endTracks(device:MediaStream){
+    for(const track of device.getTracks()){
+      release(()=>track.removeEventListener('ended',unplugged))
+      release(()=>track.stop())
+    }
+  }
   function stop(){
     if(stopped)return
     stopped=true
-    signal?.removeEventListener('abort',cancel)
-    if(node){node.port.onmessage=null;node.disconnect();node.port.close()}
-    stream?.getTracks().forEach(track=>track.stop())
-    if(ctx.state!=='closed')void ctx.close()
+    release(()=>signal?.removeEventListener('abort',cancel))
+    if(node){
+      const current=node
+      release(()=>{current.onprocessorerror=null})
+      release(()=>{current.port.onmessage=current.port.onmessageerror=null})
+      release(()=>current.disconnect())
+      release(()=>current.port.close())
+    }
+    if(stream)release(()=>endTracks(stream!))
+    release(()=>{if(ctx.state!=='closed')void ctx.close().catch(report)})
   }
+  function fail(error:unknown){
+    if(stopped)return
+    stop()
+    report(error)
+  }
+  function unplugged(){fail(new Error('Microphone track ended'))}
   /** Open the worklet and device while checking for cancellation between stages. */
   async function start(){
     await Promise.race([ctx.resume(),new Promise((_,reject)=>{
@@ -218,32 +312,48 @@ export async function capture(callback:(frame:Omit<Frame,'id'> & {sampleRate:num
     })])
     clearTimeout(timer)
     signal?.throwIfAborted()
-    if(ctx.sampleRate%50||ctx.sampleRate<16000||ctx.sampleRate>96000)throw new Error('Unsupported device rate')
+    if(!Number.isInteger(ctx.sampleRate)||ctx.sampleRate%50||ctx.sampleRate<16000||ctx.sampleRate>96000)throw new Error('Unsupported device rate')
+    if(!ctx.audioWorklet?.addModule)throw new DOMException('Audio worklet unavailable','NotSupportedError')
     await ctx.audioWorklet.addModule(new URL('./meter.js',import.meta.url))
     signal?.throwIfAborted()
     stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,autoGainControl:false,noiseSuppression:false}})
     // getUserMedia cannot be cancelled. A late permission grant still owns tracks.
     if(stopped){
-      stream.getTracks().forEach(track=>track.stop())
+      endTracks(stream)
       throw signal?.reason
     }
+    const tracks=stream.getAudioTracks()
+    if(!tracks.length || tracks.some(track=>track.readyState!=='live'))
+      throw new DOMException('No live microphone track','NotReadableError')
+    for(const track of tracks)track.addEventListener('ended',unplugged)
     node=new AudioWorkletNode(ctx,'fusion-input',{channelCount:1,channelCountMode:'explicit'})
     ctx.createMediaStreamSource(stream).connect(node).connect(ctx.destination)
     let origin:number|undefined
-    node.port.onmessage=({data:{seq,pcm}})=>{
+    node.onprocessorerror=()=>fail(new Error('Audio worklet processor failed'))
+    node.port.onmessageerror=()=>fail(new Error('Audio worklet message could not be decoded'))
+    node.port.onmessage=({data})=>{
+      if(stopped)return
+      const {seq,pcm}=data??{}
+      if(!Number.isSafeInteger(seq)||seq<0||!(pcm instanceof Float32Array)||pcm.length!==ctx.sampleRate/50){
+        report(new RangeError('Invalid worklet packet'))
+        return
+      }
+      const copy=normalize(pcm)
+      try{node!.port.postMessage(pcm,[pcm.buffer])}
+      catch(e){fail(e);return}
+      if(!copy){report(new RangeError('Nonfinite microphone samples'));return}
       const observed=performance.now()-(seq+1)*20
       origin??=observed
       const error=observed-origin
       // Track slow clock error while rejecting short main-thread scheduling spikes.
       origin+=Math.abs(error)>120 ? error : clamp(error*.02,-.05,.05)
-      // Give callers independent ownership and return storage to the render thread.
-      const copy=pcm.slice()
-      node!.port.postMessage(pcm,[pcm.buffer])
-      callback({seq,pcm:copy,time:origin+seq*20,sampleRate:ctx.sampleRate})
+      try{callback({seq,pcm:copy,time:origin+seq*20,sampleRate:ctx.sampleRate})}
+      catch(e){fail(e)}
     }
     return stop
   }
   try{
+    signal?.addEventListener('abort',cancel)
     return await Promise.race([start(),cancelled])
   }catch(e){stop();throw e}finally{clearTimeout(timer)}
 }

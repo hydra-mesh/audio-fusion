@@ -19,7 +19,7 @@ export type Stats = {
     resets: number;
 };
 /** Create an independent mixer with caller-paced 20 ms playout. */
-export declare function createAudioFusion({ mode, latencyMs }?: Options): {
+export declare function createAudioFusion(options?: Options): {
     /** Open a source with a unique ID and sample rate in Hz. */
     addSource(id: string, rate: number): void;
     /** Forget the source and its queued audio. */
@@ -46,9 +46,9 @@ export declare function createLiveFusion({ onAudioFrame, onStats, onError, ...op
     /** Submit a mono packet with a capture timestamp in milliseconds. */
     pushFrame(frame: Frame): boolean;
     /** Terminate the worker and detach its callbacks. */
-    stop(): void;
+    stop: () => void;
 };
 /** Start mono capture. Abort during setup or call the returned function to release the device. */
 export declare function capture(callback: (frame: Omit<Frame, 'id'> & {
     sampleRate: number;
-}) => void, signal?: AbortSignal): Promise<() => void>;
+}) => void, signal?: AbortSignal, onError?: (error: Error) => void): Promise<() => void>;
