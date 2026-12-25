@@ -45,3 +45,53 @@ for replay speed. Run sequentially without competing benchmarks.
 `peakQueue` counts public buffered blocks, including retained history.
 It does not measure heap use, device latency, worker scheduling or battery
 life. Timestamps are ideal and the endurance run has no network loss.
+
+## Fault injection and fuzzing
+
+Start with `npm ci && npm run build` on Node 24. The short form runs with
+`npm test`. For the expanded run use the following command.
+
+```sh
+FUZZ_ROUNDS=10000 npm test
+```
+
+- **Packet mutations.** Three fixed seeds (193, 11259375, 4294967295) each drive 10 packets per round across equal, adaptive and arrival-order playback. Sample rates are drawn from the valid 16–96 kHz grid. Cases include malformed fields, short buffers, invalid clocks, nonfinite PCM and extreme finite levels. Each step checks the output against the expected constant, mutates the caller's buffer after submission and checks the public stats. An invalid packet is followed by a valid retry. Failures print the seed, round, packet, mode and rate.
+- **Two channels.** Seed 437 generates eight output blocks per round with loss, duplicates, shuffled arrivals and source replacement. The expected average comes from the original surviving samples before duplication and reordering. Every output sample must be within 0.000001. Each batch must drain to at most one retained frame per source without a clock reset.
+- **Worklet.** A synthetic render clock drives the shipped processor across a missing channel, pool exhaustion and buffer return. Silence occupies the missing interval and the sequence number advances even when no storage is available.
+
+For browser tests follow [the local server instructions](../docs/BROWSERS.md)
+and run `node diagnostics/faults.mjs` in another terminal. Each engine runs
+in a fresh page. The first burst uses a real module worker. Other cases
+replace browser interfaces in that page to inject missing APIs, failed
+startup, malformed messages, callback exceptions, unplug events and
+cleanup failures. A final capture must work. Unexpected page errors or
+failed checks exit nonzero. Actions runs the short Node suite and the
+Chrome fault checks on each main push.
+
+### Findings on 8b1e858 and fixes in 4c91d4a
+
+| Trigger | Previous result | Required result |
+|---|---|---|
+| Maximum finite Float32 samples at 88.2 kHz | Conversion overflowed and later adaptive blocks stayed NaN | Clip before conversion, then recover a clean 0.25 block |
+| Sequence numbers near the safe integer limit | Absolute sample arithmetic lost packet identity | Compute positions relative to the first sequence |
+| Arrival order 3, 1, 2 | Naive mode discarded lower numbers | Play all three in arrival order |
+| 128 falsy frame payloads | Worker reported errors but never freed the slots | Report each error and deliver the next valid audio |
+| Missing input channel mid-block | Samples either side of the gap were joined | Fill the elapsed interval with zeros |
+| Bad callbacks, failed worker initialization, processor failure or ended mic | Invalid setup could acquire resources or leave an unusable session running | Reject early or stop and report the terminal error |
+| Disconnect throws and context close rejects | Later resources could remain open | Attempt each release and report both failures |
+
+**Observed locally.** Debian 13, Node 24.22.3 and Playwright 1.56.1.
+All 20 Node tests passed with 300,000 single-channel steps and 80,000
+two-channel blocks. Chromium 141, Firefox 142 and Playwright WebKit 26 each
+passed 35 browser checks with zero page errors. The four-hour replay
+peaked at nine frames per source and ended at eight with no drops, missing
+blocks or resets. The synthetic room test passed two start/stop cycles
+per engine. These checks cover controlled inputs and synchronous callbacks.
+They cannot ensure that a broken browser actually releases a device if a
+native cleanup operation fails. No physical input or Safari was available.
+
+The [paired speech check](../research/README.md) reproduced the committed
+32-row TSV exactly, including audio hashes and word matches. The known
+quiet-speaker loss in both mono transcripts remains. The arrival-order
+comparison in the browser benchmark changed from −8.18 to −7.75 dB after
+the reorder fix. Equal and adaptive remained at −5.18 and −4.50 dB.

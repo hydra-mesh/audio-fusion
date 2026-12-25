@@ -11,7 +11,7 @@ Combine timestamped microphone streams from independent devices into 16 kHz mono
 Use Git and npm. The pinned revision ships JS and TypeScript declarations. No native build or registry release is required.
 
 ```sh
-npm install git+https://github.com/hydra-mesh/audio-fusion.git#6b66052e94a5d6b2cc0345b7d4be7659f61b437d
+npm install git+https://github.com/hydra-mesh/audio-fusion.git#4c91d4affb3da6e7aa25fde231b9b7ab4aeee7c7
 ```
 
 ## Feed PCM in JavaScript or TypeScript
@@ -58,6 +58,9 @@ export async function start() {
       if (!added) mixer.addSource('here', frame.sampleRate)
       added = true
       mixer.pushFrame({ ...frame, id: 'here' })
+    }, undefined, error => {
+      console.error(error)
+      if (!(error instanceof RangeError)) mixer.stop()
     })
     return () => { release(); mixer.stop() }
   } catch (error) {
@@ -80,4 +83,4 @@ node diagnostics/long.mjs
 python3 -m http.server 3081 --bind 127.0.0.1 -d site
 ```
 
-Tested with Node 24 on Linux. See [API and timing](docs/IMPLEMENTATION-NOTES.md), [timing checks](diagnostics/README.md), [browser checks](docs/BROWSERS.md) and [the archived assignment](docs/ORIGINAL-ASSIGNMENT.md). No open-source license grant has been made for this repository. Check permissions before redistribution. Experimental code and demo dependencies have separate terms.
+Tested with Node 24 on Linux. See [API and timing](docs/IMPLEMENTATION-NOTES.md), [timing checks](diagnostics/README.md), [fuzzing and failure recovery](diagnostics/README.md#fault-injection-and-fuzzing), [browser checks](docs/BROWSERS.md) and [the archived assignment](docs/ORIGINAL-ASSIGNMENT.md). No open-source license grant has been made for this repository. Check permissions before redistribution. Experimental code and demo dependencies have separate terms.
