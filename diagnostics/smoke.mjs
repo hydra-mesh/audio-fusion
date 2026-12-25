@@ -25,15 +25,35 @@ for(const type of [chromium,firefox,webkit]){
     const {createLiveFusion}=await import('./dist/index.js')
     await import('./peer.js')
     return new Promise((resolve,reject)=>{
+      let recovered=false
+      const timer=setTimeout(()=>{engine.stop();reject(Error('No output'))},5000)
+      const engine=createLiveFusion({
+        onError(message){
+          if(recovered || !message.includes('Unknown source'))return reject(Error(message))
+          recovered=true
+        },
+        onAudioFrame(pcm){
+          if(recovered && pcm.length===320 && pcm[0]===.25){
+            engine.stop()
+            clearTimeout(timer)
+            resolve({sample:pcm[0],afterStop:engine.pushFrame({id:'mic',seq:129,time:performance.now(),pcm})})
+          }
+        }
+      })
+      // No acknowledgements can be processed during one synchronous burst.
       const start=performance.now()
-      const engine=createLiveFusion({onError:reject,onAudioFrame(pcm){
-        if(pcm.length===320 && pcm[0]>.1){engine.stop();resolve(pcm[0])}
-      }})
+      const pcm=new Float32Array(960).fill(.25)
       engine.addSource('mic',48000)
-      for(let seq=0;seq<24;seq++)engine.pushFrame({id:'mic',seq,time:start+20*seq,pcm:new Float32Array(960).fill(.25)})
-      setTimeout(()=>reject(Error('No output')),4000)
+      engine.removeSource('mic')
+      for(let seq=0;seq<=128;seq++){
+        if(seq===1)engine.addSource('mic',48000)
+        const accepted=engine.pushFrame({id:'mic',seq,time:start+20*seq,pcm})
+        if(accepted!==(seq<128))return reject(Error('Incorrect pending limit at '+seq))
+      }
+      pcm.fill(0)
     })
   })
+  assert.deepEqual(result,{sample:.25,afterStop:false})
   console.log('worker',result)
   assert.deepEqual(errors,[])
  }finally{await browser.close()}

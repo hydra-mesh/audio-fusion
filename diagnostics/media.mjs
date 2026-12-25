@@ -90,11 +90,17 @@ for (const engine of [chromium, firefox, webkit]) {
       await p.goto('http://127.0.0.1:' + server.address().port)
       return p
     }))
-    console.log('audio', await audio(pages[0]))
-    console.log('rtc', await Promise.race([rtc(...pages), new Promise(resolve => {
+    const render = await audio(pages[0])
+    console.log('audio', render)
+    const delivery = await Promise.race([rtc(...pages), new Promise(resolve => {
       setTimeout(() => resolve('negotiation timeout'), 15000).unref()
-    })]))
-  } catch (e) { console.error(e.message.slice(0,500)) }
+    })])
+    console.log('rtc', delivery)
+    if (!(render.samples > 0 && render.rate > 0) || delivery !== 'received') process.exitCode = 1
+  } catch (e) {
+    console.error(e.message.slice(0,500))
+    process.exitCode = 1
+  }
   finally { await browser?.close() }
 }
 server.close()

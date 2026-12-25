@@ -2,11 +2,17 @@ name: Test and deploy
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
+    inputs:
+      endurance:
+        description: Run four virtual hours without deploying
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
@@ -20,15 +26,21 @@ jobs:
           node-version: 24
       - run: npm ci && npm ci --prefix demo
       - run: npm run site && git diff --exit-code dist && npm test
+      - run: sh diagnostics/consumer.sh --pack
+      - run: node diagnostics/long.mjs 20
+      - if: inputs.endurance
+        run: node diagnostics/long.mjs
       - run: google-chrome --version
       - run: |
           python3 -m http.server 3081 -d site &
           SYSTEM_CHROME=1 node diagnostics/smoke.mjs http://127.0.0.1:3081/ chromium
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.endurance
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
           path: site
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.endurance
     runs-on: ubuntu-latest
     permissions:
       pages: write

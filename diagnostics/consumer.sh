@@ -2,9 +2,19 @@
 set -eu
 rev=${1:-$(git rev-parse HEAD)}
 work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+spec="git+https://github.com/hydra-mesh/audio-fusion.git#$rev"
+if [ "$rev" = --pack ]; then
+  spec="$work/$(npm pack --silent --pack-destination "$work")"
+fi
+# Exercise the published usage example without maintaining a second copy.
+awk '/^```js$/ { copy=1; next } /^```$/ && copy { exit } copy' README.md > "$work/example.js"
 cd "$work"
 echo '{"name":"clean-consumer","private":true,"type":"module"}' > package.json
-npm install "git+https://github.com/hydra-mesh/audio-fusion.git#$rev" typescript@5.9.3
+npm install "$spec" typescript@5.9.3
+node example.js > output
+test "$(grep -c '^320 ' output)" = 50
+cp example.js example.ts
 cat > check.ts <<'TS'
 import {createAudioFusion, capture, createLiveFusion} from '@hydra-mesh/audio-fusion'
 const mixer=createAudioFusion()
@@ -15,7 +25,7 @@ mixer.stop()
 TS
 cp check.ts check.js
 node check.js
-npx tsc --strict --module nodenext --target es2022 --noEmit check.ts
+npx tsc --strict --module nodenext --target es2022 --noEmit check.ts example.ts
 test -s node_modules/@hydra-mesh/audio-fusion/dist/worker.js
 test -s node_modules/@hydra-mesh/audio-fusion/dist/meter.js
 echo "Passed $rev"
