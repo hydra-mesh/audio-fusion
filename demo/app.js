@@ -131,6 +131,7 @@ function update(s) {
 }
 
 function stopMic(s) {
+  s.ticket?.abort()
   s.ticket=null
   s.stop?.()
   s.stop=null
@@ -141,7 +142,7 @@ function stopMic(s) {
 $('mic').onclick=async () => {
   const s=session
   if(s.ticket)return stopMic(s)
-  const ticket=s.ticket={}
+  const ticket=s.ticket=new AbortController()
   const epoch=crypto.getRandomValues(new Uint32Array(1))[0]
   status('Waiting for microphone permission and audio device…')
   $('mic').textContent='Cancel microphone'
@@ -158,7 +159,7 @@ $('mic').onclick=async () => {
         }
       }
       s.engine.pushFrame({...frame,id:'local'})
-    })
+    },ticket.signal)
     if(session!==s || ticket!==s.ticket)return stop()
     s.stop=stop
     $('mic').textContent='Stop microphone'

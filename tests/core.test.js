@@ -65,3 +65,16 @@ test('default gives quiet and loud microphones equal shares',()=>{
  }
  assert.deepEqual(e.getStats().map(s=>s.gain),[.5,.5])
 })
+test('invalid JavaScript options and identifiers fail before allocating a source',()=>{
+  assert.throws(()=>createAudioFusion({mode:'automatic'}),RangeError)
+  for(const latencyMs of [-1,2001,NaN])assert.throws(()=>createAudioFusion({latencyMs}),RangeError)
+  const mixer=createAudioFusion({latencyMs:2000})
+  for(const id of [1,{},''])assert.throws(()=>mixer.addSource(id,16000),RangeError)
+  assert.deepEqual(mixer.getStats(),[])
+  mixer.addSource('a',96000)
+  mixer.pushFrame(frame(0,'a',.25,96000))
+  assert.equal(mixer.pull(2000)[319],.25)
+  assert.throws(()=>mixer.pull(2000),RangeError)
+  assert.ok(mixer.pull(2020).every(x=>x===0))
+  mixer.stop()
+})

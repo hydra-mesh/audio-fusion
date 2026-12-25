@@ -21,6 +21,7 @@ class Source {
   anchor=NaN
   first=0
   latest=-1
+  latestTime=-Infinity
   cursor=-Infinity
   resets=0
   dropped=0
@@ -33,9 +34,14 @@ class Source {
   weight=1
   block=new Float32Array(320)
   constructor(readonly id:string, readonly rate:number){}
+  /** Validate a packet before changing the clock or replacing queued audio. */
   push({seq,time,pcm}:Frame,naive:boolean){
     if(!Number.isSafeInteger(seq)||seq<0||!Number.isFinite(time)||!(pcm instanceof Float32Array)||pcm.length!==this.rate/50)
       throw new RangeError('Expected timestamped mono 20 ms PCM')
+    if(!pcm.every(Number.isFinite) || (!naive && seq>this.latest && time<this.latestTime-100)){
+      this.dropped++
+      return
+    }
     // A suspended producer can resume far behind the running playout cursor.
     // Re-anchor before late rejection, only on newer capture timestamps.
     if(this.latest>=0 && seq>this.latest && !naive &&
@@ -46,14 +52,14 @@ class Source {
       this.driftPpm=0
       this.resets++
     }
-    if(this.queue.has(seq)||seq<this.cursor||!pcm.every(Number.isFinite)){this.dropped++;return}
+    if(this.queue.has(seq)||seq<this.cursor){this.dropped++;return}
     if(this.latest<0){this.first=seq;this.anchor=time-seq*20}
     const elapsed=(seq-this.first)*20
     if(seq>this.latest && elapsed>=2000 && !naive){
       const ppm=1e6*(time-this.anchor-seq*20)/elapsed
       this.driftPpm+=0.05*(clamp(ppm,-1000,1000)-this.driftPpm)
     }
-    this.latest=Math.max(seq,this.latest)
+    if(seq>this.latest){this.latest=seq;this.latestTime=time}
     if(this.queue.size>=128){
       const oldest=Math.min(...this.queue.keys())
       this.dropped++
@@ -62,10 +68,19 @@ class Source {
     }
     this.queue.set(seq,convert(pcm,this.rate))
   }
+  /** Convert mixer milliseconds to a fractional sample in this source's clock. */
+  private position(t:number){
+    return (t-this.anchor-this.first*20)*16/(1+this.driftPpm/1e6)+this.first*320
+  }
+  /** Read one playout block, advancing the aligned cursor even during silence. */
   read(t:number,naive:boolean){
-    if(!this.queue.size){this.gain=this.rms=0;this.missing++;return false}
-    const target=naive ? this.queue.keys().next().value! * 320 :
-      (t-this.anchor-this.first*20)*16/(1+this.driftPpm/1e6)+this.first*320
+    if(!this.queue.size){
+      if(!naive && this.latest>=0)this.cursor=Math.floor(this.position(t)/320)
+      this.gain=this.rms=0
+      this.missing++
+      return false
+    }
+    const target=naive ? this.queue.keys().next().value! * 320 : this.position(t)
     const base=Math.floor(target/320)
     this.cursor=base
     for(const k of this.queue.keys()) if(k<base)this.queue.delete(k)
@@ -95,24 +110,30 @@ class Source {
   }
 }
 
+/** Create an independent mixer with caller-paced 20 ms playout. */
 export function createAudioFusion({mode='equal',latencyMs=160}:Options={}){
+  if(!['equal','adaptive','naive'].includes(mode))throw new RangeError('mode')
   if(!Number.isFinite(latencyMs)||latencyMs<0||latencyMs>2000)throw new RangeError('latencyMs')
   const sources=new Map<string,Source>()
   let stopped=false,last=-Infinity
   function active(){if(stopped)throw new Error('Stopped')}
   return {
+    /** Open a source with a unique ID and sample rate in Hz. */
     addSource(id:string,rate:number){
       active()
-      if(!id||sources.has(id)||!Number.isInteger(rate)||rate<16000||rate>96000||rate%50)throw new RangeError('Source ID or rate')
+      if(typeof id!=='string'||!id||sources.has(id)||!Number.isInteger(rate)||rate<16000||rate>96000||rate%50)throw new RangeError('Source ID or rate')
       sources.set(id,new Source(id,rate))
     },
+    /** Forget the source and its queued audio. */
     removeSource(id:string){sources.delete(id)},
+    /** Submit a mono packet with a capture timestamp in milliseconds. */
     pushFrame(frame:Frame){
       active()
       const s=sources.get(frame.id)
       if(!s)throw new Error('Unknown source')
       s.push(frame,mode==='naive')
     },
+    /** Return 320 mono samples at 16 kHz for mixer time minus latency. */
     pull(time:number){
       active()
       if(!Number.isFinite(time)||time<=last)throw new RangeError('Expected increasing time')
@@ -128,12 +149,15 @@ export function createAudioFusion({mode='equal',latencyMs=160}:Options={}){
       for(let i=0;i<320;i++)out[i]=clamp(out[i],-1,1)
       return out
     },
+    /** Snapshot source levels, clocks and queue counters. */
     getStats():Stats[]{return [...sources.values()].map(({id,queue,gain,rms,dropped,missing,driftPpm,resets})=>
       ({id,buffered:queue.size,gain,rms,dropped,missing,driftPpm,resets}))},
+    /** Release all sources and end this mixer. */
     stop(){stopped=true;sources.clear()}
   }
 }
 
+/** Start a worker that delivers 20 ms blocks until stopped. */
 export function createLiveFusion({onAudioFrame,onStats,onError,...options}:Options & {
   onAudioFrame:(pcm:Float32Array,time:number)=>void,onStats?:(stats:Stats[])=>void,onError?:(error:string)=>void
 }){
@@ -151,34 +175,58 @@ export function createLiveFusion({onAudioFrame,onStats,onError,...options}:Optio
   }
   worker.postMessage({options,origin:performance.timeOrigin})
   return {
+    /** Open a source with a unique ID and sample rate in Hz. */
     addSource(id:string,rate:number){worker.postMessage({add:id,rate})},
+    /** Forget the source and its queued audio. */
     removeSource(id:string){worker.postMessage({remove:id})},
+    /** Submit a mono packet with a capture timestamp in milliseconds. */
     pushFrame(frame:Frame){
       if(stopped||pending>=128)return false
       worker.postMessage({frame})
       pending++
       return true
     },
-    stop(){stopped=true;worker.onmessage=null;worker.terminate()}
+    /** Terminate the worker and detach its callbacks. */
+    stop(){stopped=true;worker.onmessage=null;worker.onerror=null;worker.terminate()}
   }
 }
 
-export async function capture(callback:(frame:Omit<Frame,'id'> & {sampleRate:number})=>void){
+/** Start mono capture. Abort during setup or call the returned function to release the device. */
+export async function capture(callback:(frame:Omit<Frame,'id'> & {sampleRate:number})=>void, signal?:AbortSignal){
+  signal?.throwIfAborted()
   const ctx=new AudioContext()
   let stream:MediaStream|undefined,node:AudioWorkletNode|undefined
   let timer:number|undefined
+  let stopped=false
+  let cancel!:()=>void
+  const cancelled=new Promise<never>((_,reject)=>{
+    cancel=()=>{stop();reject(signal?.reason)}
+  })
+  signal?.addEventListener('abort',cancel)
   function stop(){
+    if(stopped)return
+    stopped=true
+    signal?.removeEventListener('abort',cancel)
     if(node){node.port.onmessage=null;node.disconnect();node.port.close()}
     stream?.getTracks().forEach(track=>track.stop())
     if(ctx.state!=='closed')void ctx.close()
   }
-  try{
+  /** Open the worklet and device while checking for cancellation between stages. */
+  async function start(){
     await Promise.race([ctx.resume(),new Promise((_,reject)=>{
       timer=window.setTimeout(()=>reject(new Error('Audio clock stalled. Check output device and retry.')),5000)
     })])
+    clearTimeout(timer)
+    signal?.throwIfAborted()
     if(ctx.sampleRate%50||ctx.sampleRate<16000||ctx.sampleRate>96000)throw new Error('Unsupported device rate')
     await ctx.audioWorklet.addModule(new URL('./meter.js',import.meta.url))
+    signal?.throwIfAborted()
     stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,autoGainControl:false,noiseSuppression:false}})
+    // getUserMedia cannot be cancelled. A late permission grant still owns tracks.
+    if(stopped){
+      stream.getTracks().forEach(track=>track.stop())
+      throw signal?.reason
+    }
     node=new AudioWorkletNode(ctx,'fusion-input',{channelCount:1,channelCountMode:'explicit'})
     ctx.createMediaStreamSource(stream).connect(node).connect(ctx.destination)
     let origin:number|undefined
@@ -194,5 +242,8 @@ export async function capture(callback:(frame:Omit<Frame,'id'> & {sampleRate:num
       callback({seq,pcm:copy,time:origin+seq*20,sampleRate:ctx.sampleRate})
     }
     return stop
+  }
+  try{
+    return await Promise.race([start(),cancelled])
   }catch(e){stop();throw e}finally{clearTimeout(timer)}
 }
