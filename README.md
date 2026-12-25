@@ -4,14 +4,14 @@ Combine timestamped microphone streams from independent devices into 16 kHz mono
 
 **Experimental.** The mixer can retain simultaneous signals. Whisper missed quiet words during overlap, and adaptive gains can introduce additional recognition errors. This is not a guarantee of table-wide intelligibility. No physical phone or laptop microphone has been validated here.
 
-[Open the benchmark and room demo](https://hydra-mesh.github.io/audio-fusion/) · [Recognition study](docs/BENCHMARK-REPORT.md) · [Browser comparisons](docs/CANDIDATES.md) · [Verification](docs/VERIFICATION.md)
+[Open the benchmark and room demo](https://hydra-mesh.github.io/audio-fusion/) · [Words retained per speaker](docs/OVERLAP.md) · [Browser comparisons](docs/CANDIDATES.md) · [Review and two-laptop test](docs/REVIEW.md)
 
 ## Install
 
 Use Git and npm. The pinned revision ships JS and TypeScript declarations. No native build or registry release is required.
 
 ```sh
-npm install git+https://github.com/hydra-mesh/audio-fusion.git#9631a51c69192505fe85dd3eb7ead3d396f23b37
+npm install git+https://github.com/hydra-mesh/audio-fusion.git#6b66052e94a5d6b2cc0345b7d4be7659f61b437d
 ```
 
 ## Feed PCM in JavaScript or TypeScript
@@ -39,7 +39,7 @@ In a streaming application enqueue packets as they arrive. Pull every 20 ms on t
 
 ## Capture from a Start button
 
-Call this function directly from a click handler in a secure context. Bind the returned function to Stop. The worker emits silence while awaiting input. The example computes a level for each 20 ms block without storing audio.
+Call this function directly from a click handler in a secure context. Bind the returned function to Stop. For cancellation while waiting for permission, pass an AbortSignal as the second argument to capture, as in [the demo](demo/app.js). The worker emits silence while awaiting input. The example computes a level for each 20 ms block without storing audio.
 
 ```js
 import { capture, createLiveFusion } from '@hydra-mesh/audio-fusion'
@@ -80,4 +80,4 @@ node diagnostics/long.mjs
 python3 -m http.server 3081 --bind 127.0.0.1 -d site
 ```
 
-Tested with Node 24 on Linux. See [API and timing](docs/IMPLEMENTATION-NOTES.md), [verification commands](docs/VERIFICATION.md) and [the archived assignment](docs/ORIGINAL-ASSIGNMENT.md). No open-source license grant has been made for this repository. Check permissions before redistribution. Experimental code and demo dependencies have separate terms.
+Tested with Node 24 on Linux. See [API and timing](docs/IMPLEMENTATION-NOTES.md), [timing checks](diagnostics/README.md), [browser checks](docs/BROWSERS.md) and [the archived assignment](docs/ORIGINAL-ASSIGNMENT.md). No open-source license grant has been made for this repository. Check permissions before redistribution. Experimental code and demo dependencies have separate terms.

@@ -1,6 +1,8 @@
 # Synthetic speech recognition check
 
-This is a new run. The old local report and exact configuration were unavailable. The pasted handover described a failure in which a mono recognizer mostly recovered the louder voice during overlap. The aim here is to test that risk independently on the actual ESM build.
+**Historical run.** eSpeak randomization can change synthesized input and scores between runs. See the [paired comparison](OVERLAP.md) and [deterministic reproduction steps](../research/README.md).
+
+The old local report and exact configuration were unavailable. The pasted handover described a failure in which a mono recognizer mostly recovered the louder voice during overlap. The aim here is to test that risk independently on the actual ESM build.
 
 ## Findings
 

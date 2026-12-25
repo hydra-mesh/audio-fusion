@@ -1,0 +1,33 @@
+id	A_retained	B_retained	hypothesis	pcm16_sha256
+0-A-left	the little dog ran across garden		but little dog ran across the garden	17bcb226e43c951919d8c5402ab7e435c0afe6a92a170a3e6c1c73ee2a6c27af
+0-A-right	the ran across the		the legal guard ran across the daragon	4fdf57ee758ec6486d92aa421466c7dad346ed8df607a162f9066c10eb1cd40e
+0-A-equal	the little dog ran across garden		but little dog ran across the garden	0a3c67489dfae2873430063a34c9e7d050cf590e7676eb80bb424d48c53b4bc8
+0-A-adaptive	the ran across the garden		the legal guard ran across the garden	fb9ed7603f28a22ab3f53afae155d7c8c1f393d525a14a2fbb8d063df1cf667c
+0-B-left		before lunch	3 3 copies before lunch	b18383fc90f35fddcb905ffd2e5c12693b7031914a31f257928cacf9af93bddc
+0-B-right		please bring coffee before lunch	please bring coffee before lunch	de237c2cf920b79b8e3903963c64ea8bd62552081ab6715e6ab2ec0749a39298
+0-B-equal		please bring coffee before lunch	please bring coffee before lunch	9d82a0220d2e9800cdbafb0e69822c8b8039d4da0f3b7f739f950a9ce5f60889
+0-B-adaptive		please coffee before lunch	please drink coffee before lunch	ab765930cb24b273db06672e7b069bfa8d1bd05fac33d1d789bb58e160364ea9
+0-AB-left	the little ran across garden		but little guard ran across the garden	c4f96fe388b8ca8a314f5c76ebe95a5ffb02ed9e7eaaee9c624367d817b84b79
+0-AB-right			music	0d522c052bd676bea1c9bc4471add311c2dc86fd6bca9fd27033d8435024d0a4
+0-AB-equal	the little across the garden		the little dark man across the garden	f0284ea149e4f46bae5381c7e0e4c746744dc3276dadb2e914000a6e98488122
+0-AB-adaptive	the across the garden		the legal dark man across the garden	d1229b8a98c8cedb7538f425f3dc51bc02744278918f00ac6b24a85c46419f0f
+0-ABlate-left	the little dog ran across the garden		the little dog ran across the garden	21f79866b0be78056ad25ee66237bd2086fec0acd0f694e8b173cbdf5b4d3f18
+0-ABlate-right		please bring coffee	please bring coffee in a full landed crossland origin	efbd66a8f2d307739e07d79019d359cbbf60af146000c1f340b9c6db6bc543e9
+0-ABlate-equal	the little across garden		a little dark man across the garden	9c23545cd11c3d85d84561cdc1718b3fc1f105f8dd4c896ea8dd5b180059b9f2
+0-ABlate-adaptive	the little across the garden		the little dark man across the garden	5803e97b041b13707b72460245cbf31bf0409919698587931ad84436125b418a
+1-A-left	we found under my desk		we found sanven park since under my desk	2a43817f554a8b0115301696237b3ac659ac11c37f0b02204cc5a599bfbd7f01
+1-A-right	we found under my		we found salmon marks in under my nest	ffbb4db521938829794516a08d3542743e839b26dc438de0f12e6184e06d5aea
+1-A-equal	we found under my		we found sanven park soon under my neck	5d664594ceb179ecb519dbe09eb0dcb099ca8a8bc45d2846e5cc6bc1ab593f72
+1-A-adaptive	we found under my		we found sanven marks in under my neck	f59024ebf3d081699c97e592310ff2bd3d65301f7215d37f959ffa014fa79c64
+1-B-left		fly above	gling the fly above the floor of green	c46df9c2c9d0ac70c869c931c7709cf56701cc7ffc9911e34543c48ece413192
+1-B-right			bluebirds lyman s orangtrine	1881aa02c3713143322c215239d2fbc660350442eea5b64445f2850d689232f3
+1-B-equal			bluebird flyman s all dream	19fe45d963fcc6543aa704e6cfc8233d294b4cf2367b99c519988b5cf464ba4a
+1-B-adaptive			bluebird flyman s all dream	8ec37a2281125d30d1f263334206a85b60d570ac3258d771398ecd4880329f0a
+1-AB-left	we found seven boxes under my desk		we found seven boxes under my desk	e36445e7964f96204d7544fa967c42b9514703e067dc9106f4a62ec4ab1c8f28
+1-AB-right		above	bluebirds light above the sea	f2c90dcb45025418bf28240d3e3cbdf454b8eb49c84f2a9b2773dd99e0dde218
+1-AB-equal	we found seven boxes under my		we found seven boxes under my mask	6c48d811679f3751e58107fc1be671e7c5e7841b5e731bd726f5049da4374455
+1-AB-adaptive	we found under my		we found every box under my mask	5103b986e88c440a8f1bd0daba59ac7e1905120fb648be41cf3b4903c69b96bc
+1-ABlate-left	we found under my desk		we found sanven park since under my desk	fe8200dbddf62bfc5b584ea1923d98a9eb3960d7f005ed82d9623fb6fa7ef3e1
+1-ABlate-right			bluebirds lion and all three	4eb9dc3679c186f038e9f69d8bf94fda0358e4d06d98078c8815d5262039248f
+1-ABlate-equal	under my		the ironing salmon marks in under my neck	a0b414898acb68f0025d8e847b3f52a1ed730bff439456b4b8683bec40896de6
+1-ABlate-adaptive	we found under my		we found what sam and mark said under my nest	8051f050b78e1917acb8e9a6b3e8c32e9bde885478a7c5ba78fb70bc4356642d
