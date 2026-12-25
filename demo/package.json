@@ -1,0 +1,16 @@
+{
+  "name": "audio-fusion-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild network.js --bundle --format=esm --outfile=peer.js --minify"
+  },
+  "dependencies": {
+    "@hydra-mesh/peer-network": "git+https://github.com/hydra-mesh/peer-network.git#1be9574adfbfb86e3d2b669e9afd35f6f67aaae4"
+  },
+  "devDependencies": {
+    "@trystero-p2p/ws-relay": "0.27.0",
+    "esbuild": "0.25.12",
+    "ws": "8.23.4"
+  }
+}

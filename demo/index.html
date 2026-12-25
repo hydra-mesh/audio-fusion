@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Audio Fusion · Hydra Mesh</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+<header><strong><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M3 11v6 M9 5v18 M15 9v10 M21 3v22 M27 12v4"/></svg> HYDRA MESH</strong><a href="https://github.com/hydra-mesh/audio-fusion">GitHub ↗</a></header>
+<main>
+<h1>Audio Fusion<span>.</span></h1>
+<p class="intro">Mix microphones from around a table into one mono stream. Compare simulated inputs here or connect a second device.</p>
+<section>
+<div class="row"><h2>Local benchmark</h2><button class="primary" id="run">Run benchmark</button></div>
+<p>Two pulsed tones stand in for overlapping voices. Each mic hears one more clearly. The simulation adds noise, ±100 ppm drift, jitter and packet loss. No microphone required.</p>
+<div class="scope">
+<canvas id="scope" width="1600" height="210" aria-label="Synthetic test signals"></canvas>
+<div class="row"><small id="plot">Input signals</small><small>8 s &nbsp; / &nbsp; 16 kHz</small></div>
+</div>
+<p id="progress" role="status"></p>
+<div hidden id="results">
+<div class="scroll"><table><thead><tr><th>Mix</th><th>Quiet level</th><th>Peak</th><th>p95</th><th>RTF</th></tr></thead><tbody id="metrics"></tbody></table></div>
+<p>Quiet level measures the weaker tone during overlap in dB relative to its clean reference. Closer to 0 means closer in level. Peak is absolute amplitude. p95 measures CPU wall time per 20 ms frame. A real-time factor below 1 means faster than playback.</p>
+<div class="buttons"><button id="playA">▶ A · Naive</button><button id="playB">▶ B · Adaptive</button><button id="stop">Stop playback</button></div>
+</div>
+<p class="note">Tone retention cannot establish intelligibility. A previous Whisper test mostly recovered the louder speaker during overlap and introduced extra errors on the mix.</p>
+</section>
+<section>
+<div class="row"><h2>Live room</h2><small id="state">Disconnected</small></div>
+<p>Create a room, then share the private invitation with your other devices. Paste it below to join. Each device mixes all active microphones locally.</p>
+<label for="invite">Private invitation</label>
+<div class="buttons"><input id="invite" type="password" placeholder="Paste invitation" spellcheck="false" autocomplete="off"><button id="copy" disabled>Copy</button><button id="join">Join</button><button class="primary" id="create">Create room</button></div>
+<p id="status" role="status">Microphone off. Only share the invitation with trusted participants.</p>
+<div id="session" hidden>
+<div class="buttons"><button id="mic" class="primary">Enable microphone</button><button id="listen">Listen on headphones</button><button id="leave">Leave room</button></div>
+<p class="note">Use headphones to prevent feedback. Enabling the mic sends live audio to everyone in the room, including later arrivals. Stop it before leaving your device unattended.</p>
+<div id="health"></div>
+<div class="scroll"><table><thead><tr><th>Source</th><th>RMS</th><th>Gain</th><th>Queue</th><th>Drift</th><th>Missing</th></tr></thead><tbody id="sources"></tbody></table></div>
+<p>Queue counts 20 ms frames. Drift is estimated in ppm. The mixer targets a 300 ms buffer. Keep this tab in the foreground.</p>
+</div>
+<details><summary>Privacy and connectivity</summary><p>Audio is buffered in memory and travels over WebRTC to room peers. No server recording, analytics or cloud transcription. Public Trystero Nostr relays exchange signalling. Google and Cloudflare STUN servers assist discovery. These services can see network metadata. A direct connection can fail behind restrictive firewalls. Leaving clears this device’s room and buffers. Other participants can record what they hear.</p></details>
+</section>
+<section>
+<div class="row"><h2>This browser</h2><button id="save">Export JSON</button></div>
+<p id="caps"></p>
+<p>The local test uses CPU JavaScript. Live capture needs a secure context, AudioWorklet and permission. Feature detection cannot verify physical devices. Export includes only benchmark numbers, capability flags and anonymous room statistics.</p>
+</section>
+</main>
+<footer><a href="https://github.com/hydra-mesh/audio-fusion/blob/main/docs/BENCHMARK-REPORT.md">Research report ↗</a> <a href="./THIRD-PARTY-NOTICES.md">Third-party notices</a></footer>
+</body></html>

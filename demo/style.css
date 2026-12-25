@@ -1,0 +1,35 @@
+:root{color-scheme:dark;--accent:#70efce;--line:#2c3944;--dim:#b3c1cd;font:16px/1.55 system-ui,sans-serif;background:#0d131b;color:#f1f7fc}
+*{box-sizing:border-box}
+body{max-width:970px;margin:auto;padding:0 clamp(16px,5vw,54px)}
+header,footer,.row,.buttons,strong{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer{padding:24px 0;font-size:.88rem}
+header{border-bottom:1px solid var(--line);letter-spacing:.04em}
+a{color:var(--dim);text-decoration:none}
+a:hover,svg,span,small,summary{color:var(--accent)}
+h1,h2{line-height:1.04;letter-spacing:-.05em;margin:0}
+h1{font-size:clamp(2.9rem,8vw,5.4rem);margin-top:48px}
+h2{font-size:clamp(1.45rem,4vw,1.9rem)}
+p{color:var(--dim);font-size:.94rem;margin:14px 0 18px}
+p:last-child{margin-bottom:0}
+.intro{max-width:620px;font-size:1.12rem;margin:18px 0 38px}
+section{margin-bottom:20px;padding:clamp(16px,4vw,32px);border:1px solid var(--line);border-radius:20px;background:#141e29}
+.buttons{justify-content:flex-start;gap:8px}
+button,input{font:600 .92rem/1.25 system-ui;padding:12px 16px;min-height:44px;background:#202e3d;color:inherit;border:1px solid #394858;border-radius:10px}
+button,summary{cursor:pointer}
+button:hover:enabled{border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:var(--accent);border-color:transparent;color:#0a2521}
+.primary:hover:enabled{background:#96ffe3}
+input{min-width:120px;flex:1;background:#0d131b}
+label,summary{font-size:.88rem}
+label{display:block;margin-bottom:8px}
+.scope{background:#0b141e;border-radius:12px;padding:14px}
+canvas{display:block;width:100%;height:114px}
+small,#health{font: .85rem/1.5 ui-monospace,monospace}
+.note{border-left:2px solid #e6b66b;padding-left:14px;font-size:.88rem}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font: .87rem/1.6 ui-monospace,monospace;white-space:nowrap}
+td,th{border-bottom:1px solid var(--line);padding:10px 10px 10px 0;text-align:right}
+th{color:var(--dim);font-weight:400}
+td:first-child,th:first-child{text-align:left}
+#metrics tr:last-child{color:var(--accent)}
