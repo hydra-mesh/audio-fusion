@@ -1,21 +1,83 @@
-# audio-fusion
+# Audio Fusion
 
-Browser-first, distributed microphone fusion for intelligible speech capture across multiple devices.
+Combine timestamped microphone streams from independent devices into 16 kHz mono PCM in a browser. The ESM library includes a CPU mixer, an optional module worker and an AudioWorklet capture adapter. It has no production dependencies.
 
-Part of the [Hydra Mesh](https://github.com/hydra-mesh) ecosystem, but designed as a standalone JavaScript/TypeScript library.
+**Experimental.** The mixer can retain simultaneous signals. Whisper missed quiet words during overlap, and adaptive gains can introduce additional recognition errors. This is not a guarantee of table-wide intelligibility. No physical phone or laptop microphone has been validated here.
 
-## Goal
+[Open the benchmark and room demo](https://hydra-mesh.github.io/audio-fusion/) · [Recognition study](docs/BENCHMARK-REPORT.md) · [Browser comparisons](docs/CANDIDATES.md) · [Verification](docs/VERIFICATION.md)
 
-Several laptops and phones placed around a table form one virtual microphone: capture every participant's voice, including quieter and overlapping speech, while reducing background noise and unnecessary duplicate pickup. All enabled microphones contribute where useful; this is not a single-microphone selector or a speaker diarization system.
+## Install
 
-The library will handle asynchronous capture clocks, alignment, drift, jitter, adaptive audio fusion and noise reduction, producing a continuous mono PCM stream suitable for transcription. It must run in ordinary browsers, including on CPU-only devices without WebGPU.
+Use Git and npm. The pinned revision ships JS and TypeScript declarations. No native build or registry release is required.
 
-## Status
+```sh
+npm install git+https://github.com/hydra-mesh/audio-fusion.git#9631a51c69192505fe85dd3eb7ead3d396f23b37
+```
 
-**Research and implementation planned.** No production API or benchmark deployment is claimed yet.
+## Feed PCM in JavaScript or TypeScript
 
-- [Implementation assignment and candidate libraries](docs/IMPLEMENTATION-NOTES.md)
-- Planned public benchmark and multi-device microphone demo: https://hydra-mesh.github.io/audio-fusion/
-- Networking integration: [hydra-mesh/peer-network](https://github.com/hydra-mesh/peer-network), with a transport-independent DSP core.
+```js
+import { createAudioFusion } from '@hydra-mesh/audio-fusion'
 
-The implementation agent should compare existing components experimentally, choose a proven approach, deliver the actual library and tests, deploy the benchmark to GitHub Pages, and rewrite this README with verified installation and API examples. Distribution will be directly through GitHub rather than requiring an npm registry release.
+const mix = createAudioFusion({ latencyMs: 160, mode: 'equal' })
+mix.addSource('north', 48000)
+mix.addSource('south', 16000)
+for (let seq = 0; seq < 50; seq++) {
+  for (const [id, rate, hz] of [['north',48000,300], ['south',16000,700]]) {
+    const pcm = Float32Array.from({ length: Number(rate)/50 },
+      (_, i) => 0.1 * Math.sin(2 * Math.PI * Number(hz) * i / Number(rate)))
+    mix.pushFrame({ id: String(id), seq, time: seq * 20, pcm })
+  }
+  const mono = mix.pull(seq * 20 + 160)
+  console.log(mono.length, mix.getStats())
+}
+mix.removeSource('south')
+mix.stop()
+```
+
+In a streaming application enqueue packets as they arrive. Pull every 20 ms on the mixer clock, including when a peer is silent. The example advances virtual time. Each pull returns 320 float samples starting at the requested time minus the latency. For signed PCM16 use `Int16Array.from(mono, x => Math.round(x * 32767))`.
+
+## Capture from a Start button
+
+Call this function directly from a click handler in a secure context. Bind the returned function to Stop. The worker emits silence while awaiting input. The example computes a level for each 20 ms block without storing audio.
+
+```js
+import { capture, createLiveFusion } from '@hydra-mesh/audio-fusion'
+
+export let rms = 0
+export async function start() {
+  const mixer = createLiveFusion({
+    onAudioFrame(pcm) {
+      rms = Math.sqrt(pcm.reduce((sum, x) => sum + x*x, 0) / pcm.length)
+    },
+    onError: console.error
+  })
+  let added = false
+  try {
+    const release = await capture(frame => {
+      if (!added) mixer.addSource('here', frame.sampleRate)
+      added = true
+      mixer.pushFrame({ ...frame, id: 'here' })
+    })
+    return () => { release(); mixer.stop() }
+  } catch (error) {
+    mixer.stop()
+    throw error
+  }
+}
+```
+
+No mic recording, automatic monitoring, networking or transcription is built into the core. Keep the four JS files in dist together on the same origin when serving directly. Bundlers must preserve the module-relative worker and worklet URLs. See [the demo](demo/README.md) for the peer-network adapter, service exposure and local relay checks.
+
+## Develop
+
+```sh
+npm ci
+npm ci --prefix demo
+npm run site
+npm test
+node diagnostics/long.mjs
+python3 -m http.server 3081 --bind 127.0.0.1 -d site
+```
+
+Tested with Node 24 on Linux. See [API and timing](docs/IMPLEMENTATION-NOTES.md), [verification commands](docs/VERIFICATION.md) and [the archived assignment](docs/ORIGINAL-ASSIGNMENT.md). No open-source license grant has been made for this repository. Check permissions before redistribution. Experimental code and demo dependencies have separate terms.

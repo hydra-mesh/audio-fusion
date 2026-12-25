@@ -3,14 +3,14 @@ import assert from 'node:assert/strict'
 const url=process.argv[2]??'http://127.0.0.1:3081/'
 for(const type of [chromium,firefox,webkit]){
  if(process.argv[3] && process.argv[3]!==type.name())continue
- const browser=await type.launch(type===chromium && process.env.SYSTEM_CHROME ? {channel:'chrome'} : type===webkit && process.env.WK?{executablePath:process.env.WK}:{})
+ const browser=type===firefox && process.env.FIREFOX_PROFILE ? await type.launchPersistentContext(process.env.FIREFOX_PROFILE) : await type.launch(type===chromium && process.env.SYSTEM_CHROME ? {channel:'chrome'} : type===webkit && process.env.WK?{executablePath:process.env.WK}:{})
  try{
   const p=await browser.newPage()
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   p.on('response',r=>{if(r.status()>=400)errors.push(r.url())})
   await p.goto(url)
-  console.log(type.name(),browser.version(),await p.innerText('#caps'))
+  console.log(type.name(),browser.version?.()??browser.browser().version(),await p.innerText('#caps'))
   await p.click('#run')
   await p.waitForSelector('#results',{timeout:15000})
   assert.equal(await p.locator('#metrics tr').count(),3)

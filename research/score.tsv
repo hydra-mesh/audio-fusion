@@ -1,0 +1,57 @@
+id	words	errors	del	ins	duplicate_excess	A_hits	B_hits	A_dB	B_dB	hypothesis
+0-A-left	7	1	0	0	0	6	0	0.0		but little dog ran across the garden
+0-A-right	7	3	0	0	0	4	0	-14.8		the legal guard ran across the daragon
+0-A-naive	7	3	0	0	0	4	0	-5.9		the legal dark brand across the garden
+0-A-equal	7	1	0	0	0	6	0	-5.9		but little dog ran across the garden
+0-A-adaptive	7	2	0	0	0	5	0	-9.6		the legal guard ran across the garden
+0-A-pre	7	2	0	0	0	5	0	-10.0		the little dog ran across an adaridant
+0-A-post	7	0	0	0	0	7	0	-10.0		the little dog ran across the garden
+0-B-left	5	3	0	0	0	0	2		-15.9	3 clean copies before lunch
+0-B-right	5	0	0	0	0	0	5		-0.0	please bring coffee before lunch
+0-B-naive	5	0	0	0	0	0	5		-6.0	please bring coffee before lunch
+0-B-equal	5	0	0	0	0	0	5		-6.1	please bring coffee before lunch
+0-B-adaptive	5	1	0	0	0	0	4		-9.6	please drink coffee before lunch
+0-B-pre	5	0	0	0	0	0	5		-9.9	please bring coffee before lunch
+0-B-post	5	2	0	0	0	0	3		-10.3	please ring copy before lunch
+0-AB-left	12	7	5	0	0	5	0	0.0	-17.4	but little guard ran across the garden
+0-AB-right	12	12	11	0	0	0	0	-15.0	-0.1	music
+0-AB-naive	12	7	5	0	0	5	0	-6.0	-6.3	the legal guard ran across the garden
+0-AB-equal	12	7	5	0	0	5	0	-5.9	-6.0	the little dark man across the garden
+0-AB-adaptive	12	8	5	0	0	4	0	-7.7	-4.5	the legal dark man across the garden
+0-AB-pre	12	7	5	0	0	5	0	-8.1	-4.8	the little dark man across the garden
+0-AB-post	12	7	6	0	0	5	0	-8.4	-5.6	the little marshmallows across the garden
+0-noise-left	0	2	0	2	0	0	0			water running
+0-noise-right	0	2	0	2	0	0	0			blank audio
+0-noise-naive	0	2	0	2	0	0	0			water running
+0-noise-equal	0	2	0	2	0	0	0			blank audio
+0-noise-adaptive	0	2	0	2	0	0	0			blank audio
+0-noise-pre	0	2	0	2	0	0	0			blank audio
+0-noise-post	0	2	0	2	0	0	0			blank audio
+1-A-left	7	3	0	1	0	5	0	-0.0		we found sanven park since under my desk
+1-A-right	7	4	0	1	0	4	0	-15.0		we found salmon marks in under my nest
+1-A-naive	7	1	0	0	0	6	0	-6.1		we found sambin boxes under my desk
+1-A-equal	7	4	0	1	0	4	0	-6.1		we found sanven park soon under my neck
+1-A-adaptive	7	4	0	1	0	4	0	-10.0		we found sanven marks in under my neck
+1-A-pre	7	0	0	0	0	7	0	-10.4		we found seven boxes under my desk
+1-A-post	7	4	0	2	0	5	0	-10.3		we found sam and mark so under my desk
+1-B-left	6	6	0	2	1	0	2		-16.0	gling the fly above the fall of green
+1-B-right	6	6	2	0	0	0	0		-0.0	bluebird like muntol tree
+1-B-naive	6	6	2	0	0	0	0		-6.0	bluebird lyman fall tree
+1-B-equal	6	6	1	0	0	0	0		-6.1	bluebird flyman s all dream
+1-B-adaptive	6	6	1	0	0	0	0		-9.4	bluebird flyman s all dream
+1-B-pre	6	6	2	0	0	0	0		-9.8	bluebird lyman zolt reed
+1-B-post	6	7	0	1	2	0	0		-10.2	bluebird bluebird bluebird star wars thor 3
+1-AB-left	13	6	6	0	0	7	0	0.0	-14.1	we found seven boxes under my desk
+1-AB-right	13	12	8	0	0	0	1	-15.1	-0.1	bluebirds light above the sea
+1-AB-naive	13	6	6	0	0	7	0	-6.1	-6.2	we found seven boxes under my desk
+1-AB-equal	13	7	6	0	0	6	0	-6.1	-6.5	we found seven boxes under my mask
+1-AB-adaptive	13	9	6	0	0	4	0	-8.0	-4.8	we found every box under my mask
+1-AB-pre	13	8	6	0	0	5	0	-8.2	-5.2	we found 7 boxes under my mask
+1-AB-post	13	11	4	0	0	4	0	-8.4	-6.2	we found sam and mark so under my mask
+1-noise-left	0	2	0	2	0	0	0			water running
+1-noise-right	0	2	0	2	0	0	0			blank audio
+1-noise-naive	0	2	0	2	0	0	0			water running
+1-noise-equal	0	2	0	2	0	0	0			water running
+1-noise-adaptive	0	2	0	2	0	0	0			water running
+1-noise-pre	0	2	0	2	0	0	0			blank audio
+1-noise-post	0	2	0	2	0	0	0			blank audio

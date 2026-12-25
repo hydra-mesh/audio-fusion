@@ -22,3 +22,5 @@ node demo/live-test.mjs ../livetest.wav 3081
 ```
 
 This uses two browser contexts, the local Trystero relay, host ICE candidates and a synthetic Chromium microphone. It checks remote signal and nonzero gain, toggles monitoring, stops and restarts capture, checks input expiry and leaves. It cannot verify audible quality, hardware, public signalling or cross-network reachability. Only localhost and 127.0.0.1 honor the test query `?relay=local`.
+
+For Firefox or WebKit run the same live-test command with a final argument of `firefox` or `webkit`. The WAV path is ignored on these engines. The test substitutes a fresh 600 Hz Web Audio MediaStream for the hardware request. The rest of the capture graph, worker, transport and room UI execute normally. Supply an audio sink on headless Linux. The test relay binds only to loopback.
