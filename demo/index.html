@@ -24,9 +24,9 @@
 <div hidden id="results">
 <div class="scroll"><table><thead><tr><th>Mix</th><th>Quiet level</th><th>Peak</th><th>p95</th><th>RTF</th></tr></thead><tbody id="metrics"></tbody></table></div>
 <p>Quiet level measures the weaker tone during overlap in dB relative to its clean reference. Closer to 0 means closer in level. Peak is absolute amplitude. p95 measures CPU wall time per 20 ms frame. A real-time factor below 1 means faster than playback.</p>
-<div class="buttons"><button id="playA">▶ A · Naive</button><button id="playB">▶ B · Adaptive</button><button id="stop">Stop playback</button></div>
+<div class="buttons"><button id="playA">▶ A · Naive</button><button id="playB">▶ B · Equal</button><button id="stop">Stop playback</button></div>
 </div>
-<p class="note">Tone retention cannot establish intelligibility. A previous Whisper test mostly recovered the louder speaker during overlap and introduced extra errors on the mix.</p>
+<p class="note">Tone retention cannot establish intelligibility. Whisper tiny.en recovered 0 of 11 quiet words in two synthetic overlap trials with all three mixes. Equal weighting is the live default. Adaptive weighting increased overlap word error from 56% to 68%.</p>
 </section>
 <section>
 <div class="row"><h2>Live room</h2><small id="state">Disconnected</small></div>

@@ -1,0 +1,50 @@
+{
+  "engine": "webkit",
+  "version": "26.0",
+  "gpu": false,
+  "sab": false,
+  "results": {
+    "mean": {
+      "rtf": 0.001,
+      "lagSamples": 0,
+      "siSdrDb": 11.637,
+      "quietRelativeDb": 0.024,
+      "tailRmsDbfs": -45.374
+    },
+    "automix": {
+      "rtf": 0.004,
+      "lagSamples": 0,
+      "siSdrDb": 12.902,
+      "quietRelativeDb": -4.837,
+      "tailRmsDbfs": -45.247
+    },
+    "gtPost": {
+      "rtf": 0.178,
+      "lagSamples": 890,
+      "siSdrDb": 13.022,
+      "quietRelativeDb": -2.407,
+      "tailRmsDbfs": -89.535
+    },
+    "gtPre": {
+      "rtf": 0.158,
+      "lagSamples": 890,
+      "siSdrDb": 17.095,
+      "quietRelativeDb": -0.331,
+      "tailRmsDbfs": -89.715
+    },
+    "rnPost": {
+      "rtf": 0.249,
+      "lagSamples": 960,
+      "siSdrDb": -1.106,
+      "quietRelativeDb": 1.834,
+      "tailRmsDbfs": -145.806
+    },
+    "rnPre": {
+      "rtf": 0.692,
+      "lagSamples": 960,
+      "siSdrDb": 15.241,
+      "quietRelativeDb": -0.094,
+      "tailRmsDbfs": -134.012
+    }
+  }
+}

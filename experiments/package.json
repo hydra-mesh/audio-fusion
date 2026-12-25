@@ -1,0 +1,1 @@
+{"name":"audio-fusion-candidates","private":true,"type":"module","dependencies":{"@sapphi-red/gtcrn-wasm":"0.0.3","@shiguredo/rnnoise-wasm":"2025.1.5","playwright":"1.56.1"}}

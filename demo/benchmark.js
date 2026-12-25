@@ -58,5 +58,5 @@ function evaluate(mode, packets) {
 self.onmessage = () => {
   const packets = fixture()
   const runs = ['naive','equal','adaptive'].map(mode => evaluate(mode, packets))
-  self.postMessage({metrics:runs.map(r=>r.metrics), a:runs[0].output, b:runs[2].output})
+  self.postMessage({metrics:runs.map(r=>r.metrics), a:runs[0].output, b:runs[1].output})
 }

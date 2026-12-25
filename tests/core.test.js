@@ -55,3 +55,13 @@ test('a producer resuming after suspension does not stay behind forever',()=>{
  assert.equal(e.pull(6160)[0],.25)
  assert.equal(e.getStats()[0].resets,1)
 })
+test('default gives quiet and loud microphones equal shares',()=>{
+ const e=createAudioFusion()
+ for(const id of ['a','b'])e.addSource(id,16000)
+ for(let seq=0;seq<100;seq++){
+  e.pushFrame(frame(seq,'a',.4))
+  e.pushFrame(frame(seq,'b',.04))
+  e.pull(seq*20+160)
+ }
+ assert.deepEqual(e.getStats().map(s=>s.gain),[.5,.5])
+})

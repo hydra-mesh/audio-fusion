@@ -95,7 +95,7 @@ class Source {
   }
 }
 
-export function createAudioFusion({mode='adaptive',latencyMs=160}:Options={}){
+export function createAudioFusion({mode='equal',latencyMs=160}:Options={}){
   if(!Number.isFinite(latencyMs)||latencyMs<0||latencyMs>2000)throw new RangeError('latencyMs')
   const sources=new Map<string,Source>()
   let stopped=false,last=-Infinity

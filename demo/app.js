@@ -45,7 +45,7 @@ $('run').onclick = () => {
   worker.onmessage = ({data}) => {
     bench=data
     plot(data.a,data.b)
-    $('plot').textContent='Output · naive / adaptive'
+    $('plot').textContent='Output · naive / equal'
     $('metrics').replaceChildren(...data.metrics.map(m=>row([
       m.mode,m.quietDb.toFixed(2)+' dB',m.peak.toFixed(3),
       m.p95ms?m.p95ms.toFixed(2)+' ms':'timer floor',m.rtf.toFixed(4)
@@ -218,7 +218,7 @@ async function join(code) {
       ...(local?{signallingUrls:['ws://127.0.0.1:3002'],iceServers:[]}: {})})
     if(session!==s)return room.leave()
     s.room=room
-    s.engine=createLiveFusion({latencyMs:300,onStats:stats=>{s.stats=stats},onAudioFrame:pcm=>{
+    s.engine=createLiveFusion({latencyMs:300,onError:message=>status('Mixer error · '+message),onStats:stats=>{s.stats=stats},onAudioFrame:pcm=>{
       if(!s.ctx || s.ctx.state!=='running')return
       const now=s.ctx.currentTime
       if(s.next<now)s.next=now+.06

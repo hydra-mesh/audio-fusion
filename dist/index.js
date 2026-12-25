@@ -114,7 +114,7 @@ class Source {
         return true;
     }
 }
-export function createAudioFusion({ mode = 'adaptive', latencyMs = 160 } = {}) {
+export function createAudioFusion({ mode = 'equal', latencyMs = 160 } = {}) {
     if (!Number.isFinite(latencyMs) || latencyMs < 0 || latencyMs > 2000)
         throw new RangeError('latencyMs');
     const sources = new Map();
