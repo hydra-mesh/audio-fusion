@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 const url=process.argv[2]??'http://127.0.0.1:3081/'
 for(const type of [chromium,firefox,webkit]){
  if(process.argv[3] && process.argv[3]!==type.name())continue
- const browser=await type.launch(type===webkit && process.env.WK?{executablePath:process.env.WK}:{})
+ const browser=await type.launch(type===chromium && process.env.SYSTEM_CHROME ? {channel:'chrome'} : type===webkit && process.env.WK?{executablePath:process.env.WK}:{})
  try{
   const p=await browser.newPage()
   const errors=[]

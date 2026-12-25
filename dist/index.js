@@ -20,6 +20,7 @@ class Source {
     first = 0;
     latest = -1;
     cursor = -Infinity;
+    resets = 0;
     dropped = 0;
     missing = 0;
     driftPpm = 0;
@@ -36,6 +37,16 @@ class Source {
     push({ seq, time, pcm }, naive) {
         if (!Number.isSafeInteger(seq) || seq < 0 || !Number.isFinite(time) || !(pcm instanceof Float32Array) || pcm.length !== this.rate / 50)
             throw new RangeError('Expected timestamped mono 20 ms PCM');
+        // A suspended producer can resume far behind the running playout cursor.
+        // Re-anchor before late rejection, only on newer capture timestamps.
+        if (this.latest >= 0 && seq > this.latest && !naive &&
+            Math.abs(time - this.anchor - seq * 20 - (seq - this.first) * 20 * this.driftPpm / 1e6) > 100) {
+            this.queue.clear();
+            this.cursor = -Infinity;
+            this.latest = -1;
+            this.driftPpm = 0;
+            this.resets++;
+        }
         if (this.queue.has(seq) || seq < this.cursor || !pcm.every(Number.isFinite)) {
             this.dropped++;
             return;
@@ -144,7 +155,7 @@ export function createAudioFusion({ mode = 'adaptive', latencyMs = 160 } = {}) {
             return out;
         },
         getStats() {
-            return [...sources.values()].map(({ id, queue, gain, rms, dropped, missing, driftPpm }) => ({ id, buffered: queue.size, gain, rms, dropped, missing, driftPpm }));
+            return [...sources.values()].map(({ id, queue, gain, rms, dropped, missing, driftPpm, resets }) => ({ id, buffered: queue.size, gain, rms, dropped, missing, driftPpm, resets }));
         },
         stop() { stopped = true; sources.clear(); }
     };
@@ -205,7 +216,11 @@ export async function capture(callback) {
         ctx.createMediaStreamSource(stream).connect(node).connect(ctx.destination);
         let origin;
         node.port.onmessage = ({ data: { seq, pcm } }) => {
-            origin ??= performance.now() - (seq + 1) * 20;
+            const observed = performance.now() - (seq + 1) * 20;
+            origin ??= observed;
+            const error = observed - origin;
+            // Track slow clock error while rejecting short main-thread scheduling spikes.
+            origin += Math.abs(error) > 120 ? error : clamp(error * .02, -.05, .05);
             // Give callers independent ownership and return storage to the render thread.
             const copy = pcm.slice();
             node.port.postMessage(pcm, [pcm.buffer]);

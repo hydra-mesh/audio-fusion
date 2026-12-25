@@ -16,6 +16,7 @@ export type Stats = {
     dropped: number;
     missing: number;
     driftPpm: number;
+    resets: number;
 };
 export declare function createAudioFusion({ mode, latencyMs }?: Options): {
     addSource(id: string, rate: number): void;

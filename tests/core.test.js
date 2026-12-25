@@ -45,3 +45,13 @@ test('overflow, invalid frames, silence and fallback',()=>{
  assert.equal(e.pull(160+199*20)[0],.25)
  assert.ok(e.pull(4160).every(x=>x===0))
 })
+test('a producer resuming after suspension does not stay behind forever',()=>{
+ const e=createAudioFusion()
+ e.addSource('a',16000)
+ e.pushFrame(frame(0))
+ e.pull(160)
+ e.pull(6000)
+ e.pushFrame({...frame(1),time:6000})
+ assert.equal(e.pull(6160)[0],.25)
+ assert.equal(e.getStats()[0].resets,1)
+})
