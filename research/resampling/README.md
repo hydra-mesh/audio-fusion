@@ -22,7 +22,7 @@ deletions and insertions. Lower is better for edits.
 
 Clean totals were unchanged, with one extra Dutch hit on nl1 and one
 lost English hit on en5. Under interference, word error rate fell from
-78/162 (48.1%) to 39/162 (24.1%). All eight clips gained hits. This is
+78/162 (48.1%) to 39/162 (24.1%). Seven clips gained hits. NL3 kept 12 hits and improved from 13 to 11 edits. This is
 a single-voice stress test for aliasing. It says little about overlapping
 voices, room noise below 8 kHz or physical microphones.
 
@@ -88,3 +88,23 @@ with 48 and 44.1 kHz plus two native inputs. These are medians of ten
 alternating runs after warmup on a shared Node 24 host. Each run includes
 158 pushes per device and 150 pulls. CPU noise is large. The extra filtering
 can cost more than the FFT saves. These figures are not latency guarantees.
+
+## Timing under contention
+
+We first ran `npm run test:endurance` sequentially, then repeated all
+four commands concurrently on a shared four-core Node 24 host with the
+final build. The four-hour clock replay and each one-hour speech replay
+passed. The peak queue held nine packets. Both hybrid runs recovered all
+54 rejoins within seven blocks. These accelerated replays measure processing
+time, including scheduling interruptions. An individual slow call does
+not establish that a browser lost audio.
+
+| Hybrid hour | p95 ms | Maximum ms | Steps above 20 ms / 180000 |
+|---|---:|---:|---:|
+| Sequential | 0.47 | 86.24 | 17 |
+| Concurrent | 0.59 | 76.72 | 206 |
+
+The 12-second local hybrid browser worker termination test returned audio
+after 290 ms in Chromium, 264 ms in Firefox and 284 ms in WebKit. Each
+had zero timestamp gaps in this run. The earlier intermittent WebKit
+gap remains a reason to check on real devices.
