@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       endurance:
-        description: Run four virtual hours without deploying
+        description: Run mixer and speech endurance without deploying
         type: boolean
         default: false
 permissions:
@@ -28,8 +28,13 @@ jobs:
       - run: npm run site && git diff --exit-code dist && npm test
       - run: sh diagnostics/consumer.sh --pack
       - run: node diagnostics/long.mjs 20
+      - run: node diagnostics/speech-long.mjs 20
       - if: inputs.endurance
-        run: node diagnostics/long.mjs
+        run: |
+          node diagnostics/long.mjs
+          node diagnostics/speech-long.mjs 3600 mixed
+          node diagnostics/speech-long.mjs 3600 separated
+          SPEECH_STEPS=15000 FUZZ_ROUNDS=10000 npm test
       - run: google-chrome --version
       - run: |
           python3 -m http.server 3081 -d site &

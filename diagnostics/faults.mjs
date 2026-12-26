@@ -64,6 +64,53 @@ async function faults() {
   worker.onmessage({data:null})
   check(terminated===5 && !malformed.pushFrame({}),'malformed worker event')
 
+  // Disable optional acceleration and exercise the real CPU path in this page.
+  const {createLiveSpeechFusion,createSpeechFusion}=await import('./dist/index.js')
+  for(const key of ['gpu','hardwareConcurrency'])Object.defineProperty(navigator,key,{value:undefined,configurable:true})
+  for(const key of ['WebAssembly','SharedArrayBuffer'])Object.defineProperty(window,key,{value:undefined,configurable:true})
+  check(createSpeechFusion().pull(180).channels[0].pcm.length===320,'CPU without acceleration')
+
+  /** A replacement engine must preserve source registration and accept fresh packets. */
+  async function fallback(kind){
+    let instance,terminated=false
+    window.Worker=kind==='absent'?undefined:class {
+      constructor(){
+        if(kind==='blocked')throw new DOMException('blocked','SecurityError')
+        instance=this
+      }
+      postMessage(){}
+      terminate(){terminated=true}
+    }
+    const warnings=[],times=[]
+    let heard=false
+    const engine=createLiveSpeechFusion({output:'separated',latencyMs:80,onError:e=>warnings.push(e),
+      onBlock(block){
+        times.push(block.time)
+        if(block.channels.length===2 && block.channels.every(c=>c.pcm.some(v=>Math.abs(v)>.04)))heard=true
+      }})
+    for(const id of ['left','right'])engine.addSource(id,16000)
+    if(kind==='hung')for(let i=0;i<60&&!terminated;i++)await wait(50)
+    if(kind==='failed')instance.onerror(new ErrorEvent('error'))
+    if(kind==='corrupt')instance.onmessage({data:{block:{time:1,channels:[{pcm:new Float32Array(320)}]}}})
+    check(!instance || terminated,kind+' detached worker')
+    const start=performance.now()+40
+    for(let seq=0;seq<24;seq++)for(const [id,hz] of [['left',300],['right',700]]){
+      const pcm=Float32Array.from({length:320},(_,i)=>.2*Math.sin(2*Math.PI*hz*i/16000))
+      engine.pushFrame({id,seq,time:start+20*seq,pcm})
+    }
+    for(let i=0;i<100&&!heard;i++)await wait(10)
+    check(heard && times.every((v,i)=>!i||v>times[i-1]),kind+' recovered')
+    check(warnings.length===1 && warnings[0].includes('main thread'),kind+' notification')
+    const count=times.length
+    engine.stop()
+    await wait(60)
+    check(count===times.length && !engine.pushFrame({}),kind+' stopped')
+  }
+  for(const kind of ['absent','blocked','failed','corrupt','hung']){
+    const failure=await errorOf(()=>fallback(kind))
+    if(failure)check(false,kind+' '+String(failure))
+  }
+
   let context, node, track, fault
   const reports=[]
   const realContext=window.AudioContext

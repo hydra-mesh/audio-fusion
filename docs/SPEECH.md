@@ -55,3 +55,28 @@ more than two voices and moving speakers are hard cases. Do not assign
 character names from focus or count the flags as confirmed dialogue.
 
 See the [simulation protocol and measurements](../research/table/README.md).
+
+## Recovery
+
+- Pace pulls every 20 ms. In speech mode a call less than 10 ms away from
+  its expected tick snaps to that tick. Use the returned time for outputs.
+  Repeated or decreasing requests throw. Gaps of 40 ms or more clear
+  analysis history. Removing or reanchoring one source rebuilds the
+  pending mix from the remaining devices so they keep their previous hop.
+  Removing the final source discards its audio.
+- The speech worker driver retains IDs and rates for recovery. If worker
+  construction fails, a worker error occurs, a malformed output arrives
+  or no output arrives for over two seconds, it reports the transition
+  through onError and switches to the CPU mixer on the main thread.
+  The watchdog checks every 250 ms. A blocked UI or background tab can
+  delay recovery. Frames in the failed worker can be lost. Send new
+  packets normally and expect possible gaps and a fresh analysis window.
+  The driver stays on the main thread until stopped.
+- Input shape errors in the worker are reported asynchronously. Local
+  fallback reports rejected submissions immediately and returns false.
+  Invalid or duplicate speech source registrations throw synchronously.
+  Stop releases the timer or worker. Exceptions thrown in synchronous
+  output callbacks terminate delivery. The original createLiveFusion
+  still requires module worker support.
+- Microphone permission and a working Web Audio clock are still required
+  for capture. No device is reopened without a new capture request.

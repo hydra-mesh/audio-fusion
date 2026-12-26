@@ -140,6 +140,11 @@ class Source {
   }
 }
 
+/** Reject invalid or duplicate registrations before changing either engine. */
+function validateSource(id:string,rate:number,exists:boolean){
+  if(typeof id!=='string'||!id||exists||!Number.isInteger(rate)||rate<16000||rate>96000||rate%50)throw new RangeError('Source ID or rate')
+}
+
 /** Create an independent mixer with caller-paced 20 ms playout. */
 export function createAudioFusion(options:Options={}){
   return engine(settings(options),(_sources,pcm)=>pcm)
@@ -150,24 +155,24 @@ export function createSpeechFusion(options:SpeechOptions={}){
   const config=speechSettings(options)
   const processor=new SpeechProcessor(config)
   return engine(settings({latencyMs:config.latencyMs}),
-    (sources,_pcm,time)=>processor.process(sources,time),()=>processor.clear())
+    (sources,_pcm,time)=>processor.process(sources,time),(id)=>processor.clear(id))
 }
 
 /** Share clock recovery and buffering without exposing aligned recordings. */
 function engine<T>({mode,latencyMs}:Required<Options>,
-  render:(sources:Source[],pcm:Float32Array<ArrayBuffer>,time:number)=>T,reset?:()=>void){
+  render:(sources:Source[],pcm:Float32Array<ArrayBuffer>,time:number)=>T,reset?:(id?:string)=>void){
   const sources=new Map<string,Source>()
-  let stopped=false,last=-Infinity
+  let stopped=false,last=-Infinity,requested=-Infinity
   function active(){if(stopped)throw new Error('Stopped')}
   return {
     /** Open a source with a unique ID and sample rate in Hz. */
     addSource(id:string,rate:number){
       active()
-      if(typeof id!=='string'||!id||sources.has(id)||!Number.isInteger(rate)||rate<16000||rate>96000||rate%50)throw new RangeError('Source ID or rate')
+      validateSource(id,rate,sources.has(id))
       sources.set(id,new Source(id,rate))
     },
     /** Forget the source and its queued audio. */
-    removeSource(id:string){if(sources.delete(id))reset?.()},
+    removeSource(id:string){if(sources.delete(id))reset?.(id)},
     /** Submit a mono packet with a capture timestamp in milliseconds. */
     pushFrame(frame:Frame){
       active()
@@ -179,7 +184,10 @@ function engine<T>({mode,latencyMs}:Required<Options>,
     /** Return 320 mono samples at 16 kHz for mixer time minus latency. */
     pull(time:number){
       active()
-      if(!validTime(time)||time<=last)throw new RangeError('Expected increasing time')
+      if(!validTime(time)||time<=requested||time<=last)throw new RangeError('Expected increasing time')
+      requested=time
+      // Avoid moving a speech window for small changes in the caller's timer.
+      if(reset && Math.abs(time-last-20)<10)time=last+20
       last=time
       const out=new Float32Array(320)
       const all=[...sources.values()]
@@ -212,33 +220,128 @@ export function createLiveFusion({onAudioFrame,onStats,onError,...options}:Optio
 export function createLiveSpeechFusion({onBlock,onStats,onError,...options}:SpeechOptions & {
   onBlock:(block:SpeechBlock)=>void,onStats?:(stats:Stats[])=>void,onError?:(error:string)=>void
 }){
-  return startWorker(speechSettings(options),onBlock,onStats,onError)
+  const config=speechSettings(options)
+  validateCallbacks(onBlock,onStats,onError)
+  const rates=new Map<string,number>()
+  let endpoint:ReturnType<typeof startWorker>
+  let stopped=false,last=-Infinity
+
+  function stop(){
+    if(stopped)return
+    stopped=true
+    rates.clear()
+    endpoint?.stop()
+  }
+  function deliver(block:SpeechBlock){
+    if(stopped)return
+    if(block.time<=last){
+      endpoint.stop()
+      recover('Non-increasing speech timestamp')
+      return
+    }
+    last=block.time
+    try{onBlock(block)}catch(e){stop();throw e}
+  }
+  /** Keep registrations, discarding unacknowledged packets from the failed worker. */
+  function recover(reason:string){
+    if(stopped)return
+    const local=createSpeechFusion(config)
+    for(const [id,rate] of rates)local.addSource(id,rate)
+    let tick=Math.max(performance.now(),last+config.latencyMs+40),count=0
+    const timer=setInterval(()=>{
+      try{
+        const now=performance.now()
+        if(!validTime(now))throw new Error('Invalid browser clock')
+        if(now-tick>200)tick=now
+        while(!stopped && tick<=now){
+          deliver(local.pull(tick))
+          tick+=20
+          if(!stopped && ++count%25===0)onStats?.(local.getStats())
+        }
+      }catch(e){stop();notify(onError,String(e))}
+    },10)
+    endpoint={
+      addSource:local.addSource,
+      removeSource:local.removeSource,
+      pushFrame(frame){
+        try{local.pushFrame(frame);return true}
+        catch(e){notify(onError,String(e));return false}
+      },
+      stop(){clearInterval(timer);local.stop()}
+    }
+    queueMicrotask(()=>{if(!stopped)notify(onError,'Continuing speech processing on main thread: '+reason)})
+  }
+  /** An exception in a caller's stats handler also closes the public handle. */
+  function deliverStats(stats:Stats[]){
+    try{onStats?.(stats)}catch(e){stop();throw e}
+  }
+  try{endpoint=startWorker(config,deliver,deliverStats,onError,recover)}
+  catch(e){recover(String(e))}
+  return {
+    /** Register a source for normal playback and possible worker recovery. */
+    addSource(id:string,rate:number){
+      if(stopped)throw new Error('Stopped')
+      validateSource(id,rate,rates.has(id))
+      endpoint.addSource(id,rate)
+      rates.set(id,rate)
+    },
+    /** Forget the source in both the driver and the active engine. */
+    removeSource(id:string){
+      if(rates.delete(id))endpoint.removeSource(id)
+    },
+    /** Submit audio to the active engine, or return false on backpressure or stop. */
+    pushFrame(frame:Frame){return !stopped && endpoint.pushFrame(frame)},
+    /** Terminate the active driver and erase registrations. */
+    stop
+  }
+}
+
+/** Protect audio cleanup from errors thrown by a reporting callback. */
+function notify(onError:((message:string)=>void)|undefined,message:string){
+  try{(onError??console.error)(message)}
+  catch(cause){console.error('Worker error handler failed',cause)}
+}
+
+/** Reject missing handlers before allocating a driver. */
+function validateCallbacks(consume:unknown,onStats:unknown,onError:unknown){
+  if(typeof consume!=='function' || (onStats!==undefined && typeof onStats!=='function') ||
+    (onError!==undefined && typeof onError!=='function'))throw new TypeError('Expected mixer callbacks')
+}
+
+/** Check the worker envelope before delivering any buffers to callers. */
+function isBlock(block:SpeechBlock,output:SpeechOptions['output']){
+  if(!block || !Number.isFinite(block.time) || typeof block.speech!=='boolean' ||
+    typeof block.overlap!=='boolean' || !Array.isArray(block.channels))return false
+  const split=output==='separated' && block.overlap
+  if(block.channels.length!==(split?2:1))return false
+  return block.channels.every(v=>v?.pcm instanceof Float32Array && v.pcm.length===320 &&
+    v.pcm.every(x=>Math.abs(x)<=1) && (split?typeof v.focus==='string' && v.focus.length>0:v.focus===null)) &&
+    (!split || block.channels[0].focus!==block.channels[1].focus)
 }
 
 function startWorker(config:Required<Options>|Required<SpeechOptions>,
   consume:((block:SpeechBlock)=>void)|((pcm:Float32Array,time:number)=>void),
-  onStats?: (stats:Stats[])=>void,onError?: (error:string)=>void){
-  if(typeof consume!=='function' || (onStats!==undefined && typeof onStats!=='function') ||
-    (onError!==undefined && typeof onError!=='function'))throw new TypeError('Expected mixer callbacks')
+  onStats?: (stats:Stats[])=>void,onError?: (error:string)=>void,recover?:(reason:string)=>void){
+  validateCallbacks(consume,onStats,onError)
   if(typeof Worker!=='function')throw new DOMException('Module workers unavailable','NotSupportedError')
   const worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})
   let pending=0, stopped=false
+  let watchdog:ReturnType<typeof setInterval>|undefined
+  let lastOutput=performance.now()
   /** Detach all handlers before terminating, including on failed startup. */
   function stop(){
     if(stopped)return
     stopped=true
+    if(watchdog!==undefined)clearInterval(watchdog)
     worker.onmessage=worker.onerror=worker.onmessageerror=null
     worker.terminate()
   }
-  /** Report asynchronously delivered failures without breaking acknowledgments. */
-  function report(message:string){
-    try{(onError??console.error)(message)}
-    catch(cause){console.error('Worker error handler failed',cause)}
-  }
-  /** Shut down before notifying the caller of a terminal worker error. */
+  /** Device-side failure permits failover. Consumer exceptions end delivery. */
   function fail(message:string){
+    if(stopped)return
     stop()
-    report(message)
+    if(recover)recover(message)
+    else notify(onError,message)
   }
   worker.onerror=e=>{
     e.preventDefault()
@@ -248,14 +351,12 @@ function startWorker(config:Required<Options>|Required<SpeechOptions>,
   worker.onmessage=({data})=>{
     if(stopped)return
     if(data?.ack===true && pending>0){pending--;return}
-    if(typeof data?.error==='string'){report(data.error);return}
+    if(typeof data?.error==='string'){notify(onError,data.error);return}
     try{
       if(Array.isArray(data?.stats))onStats?.(data.stats)
-      else if('output' in config && data?.block && Number.isFinite(data.block.time) &&
-        Array.isArray(data.block.channels) && data.block.channels.length>=1 && data.block.channels.length<=2 &&
-        data.block.channels.every((v:{pcm:Float32Array})=>v?.pcm instanceof Float32Array &&
-          v.pcm.length===320 && v.pcm.every(Number.isFinite))){
+      else if('output' in config && isBlock(data?.block,config.output)){
         worker.postMessage({ack:true})
+        lastOutput=performance.now()
         const receive=consume as (block:SpeechBlock)=>void
         receive(data.block)
       }else if('mode' in config && data?.pcm instanceof Float32Array && data.pcm.length===320 &&
@@ -264,9 +365,15 @@ function startWorker(config:Required<Options>|Required<SpeechOptions>,
         const receive=consume as (pcm:Float32Array,time:number)=>void
         receive(data.pcm,data.time)
       }else fail('Invalid audio worker message')
-    }catch(e){fail(String(e))}
+    }catch(e){stop();notify(onError,String(e))}
   }
-  try{worker.postMessage({options:config,origin:performance.timeOrigin})}
+  try{
+    worker.postMessage({options:config,origin:performance.timeOrigin})
+    // Even with no microphones the worker owes one silent block every 20 ms.
+    if(recover)watchdog=setInterval(()=>{
+      if(performance.now()-lastOutput>2000)fail('Audio worker stopped delivering blocks')
+    },250)
+  }
   catch(e){stop();throw e}
   return {
     /** Open a source with a unique ID and sample rate in Hz. */

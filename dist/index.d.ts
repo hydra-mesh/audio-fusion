@@ -71,13 +71,13 @@ export declare function createLiveSpeechFusion({ onBlock, onStats, onError, ...o
     onStats?: (stats: Stats[]) => void;
     onError?: (error: string) => void;
 }): {
-    /** Open a source with a unique ID and sample rate in Hz. */
+    /** Register a source for normal playback and possible worker recovery. */
     addSource(id: string, rate: number): void;
-    /** Forget the source and its queued audio. */
+    /** Forget the source in both the driver and the active engine. */
     removeSource(id: string): void;
-    /** Submit a mono packet with a capture timestamp in milliseconds. */
+    /** Submit audio to the active engine, or return false on backpressure or stop. */
     pushFrame(frame: Frame): boolean;
-    /** Terminate the worker and detach its callbacks. */
+    /** Terminate the active driver and erase registrations. */
     stop: () => void;
 };
 /** Start mono capture. Abort during setup or call the returned function to release the device. */

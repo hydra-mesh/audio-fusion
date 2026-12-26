@@ -40,7 +40,7 @@ export declare class SpeechProcessor {
     private last;
     constructor(options: Required<SpeechOptions>);
     /** Discard tails on a timeline discontinuity or input replacement. */
-    clear(): void;
+    clear(id?: string): void;
     /** Render one timestamped block. Keep individual microphone buffers private. */
     process(inputs: Input[], time: number): SpeechBlock;
 }

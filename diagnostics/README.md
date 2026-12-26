@@ -95,3 +95,53 @@ The [paired speech check](../research/README.md) reproduced the committed
 quiet-speaker loss in both mono transcripts remains. The arrival-order
 comparison in the browser benchmark changed from −8.18 to −7.75 dB after
 the reorder fix. Equal and adaptive remained at −5.18 and −4.50 dB.
+
+## Speech stress and recovery
+
+After the [build](../README.md#develop), run from the project root.
+The expanded Actions dispatch option runs these cases in addition to
+the four-hour original mixer check. The default CI path runs a 20 s
+speech replay and shorter mutation loops.
+
+```sh
+node diagnostics/speech-long.mjs 3600 separated
+node diagnostics/speech-long.mjs 3600 mixed
+SPEECH_STEPS=15000 FUZZ_ROUNDS=10000 npm test
+```
+
+The two local replays used the same four synthetic inputs at 48, 44.1,
+16 and 16 kHz, with source periods of 20.002, 19.998, 20 and 20 ms.
+The one-second phases rotate between A, both, B and silence. The second
+source leaves for two seconds every 20 seconds. Require a finite 320-sample
+block per channel on the correct clock, no focus on a removed microphone,
+expected speech and overlap during a known active phase and post-pull
+depth at most 12. Each run checks 180,000 ticks including warm-up.
+
+| Driver | Virtual hours | Wall seconds | p95 / max ms | Peak queue | Rejoins | Two-channel ticks |
+|---|---:|---:|---:|---:|---:|---:|
+| Separated | 1 | 60.93 | 0.564 / 76.42 | 9 | 180 | 61,344 |
+| Mixed | 1 | 52.29 | 0.427 / 33.07 | 9 | 180 | 0 |
+
+Sequential Node 24.22.3 replays on Debian 13, AMD EPYC 9V74, four CPU
+quota. Times cover packet construction and enqueue, membership changes and
+pull after ten virtual seconds. Wall time includes verification. The largest
+pauses exceeded the 20 ms deadline. Virtual replay checks bounded public
+buffers, not heap stability, live latency or battery life. The timing runs
+preceded the final worker watchdog and wider jitter tolerance. They use
+the synchronous API and exact ticks.
+
+The expanded Node suite passed 28 tests including 300,000 mutated packet
+steps, 80,000 two-channel reference blocks and 30,000 speech ticks with
+four sources, extreme amplitudes, malformed frames, duplicate packets,
+loss, resets and removal. At 667ec0d a departing peer erased a healthy
+hop and jitter of just 0.25 ms could repeatedly reset analysis. Regression
+checks now cover both modes with alternating offsets up to 4 ms.
+
+Run `node diagnostics/faults.mjs` as described above. Chromium 141,
+Firefox 142 and Playwright WebKit 26 each passed 56 checks after the
+speech additions. The page hides GPU, WebAssembly and shared-buffer APIs.
+It removes the Worker constructor, blocks construction, injects a runtime
+error, simulates a corrupt output and stalls a worker. For each failure
+the public speech driver must notify once, process two fresh tones into
+simultaneous channels and release its timer on stop. Both normal and
+fallback processing run on CPU. See [recovery limits](../docs/SPEECH.md#recovery).

@@ -225,18 +225,32 @@ export class SpeechProcessor {
         this.options = options;
     }
     /** Discard tails on a timeline discontinuity or input replacement. */
-    clear() {
-        this.spectra.clear();
-        this.split.clear();
+    clear(id) {
+        if (id === undefined)
+            this.spectra.clear();
+        else if (!this.spectra.delete(id))
+            return;
+        if (!this.spectra.size)
+            this.talking = 0;
+        if (!this.pair || id === undefined || this.pair.some(s => s.id === id)) {
+            this.pair = undefined;
+            this.hang = 0;
+            this.split.clear();
+        }
+        // Rebuild the pending half-window without samples from the removed epoch.
         this.mixed = new Synthesis();
-        this.pair = undefined;
-        this.hang = this.talking = 0;
+        if (this.spectra.size)
+            combine(this.mixed, [...this.spectra.values()].map(source => ({ source, lag: 0 })));
     }
     /** Render one timestamped block. Keep individual microphone buffers private. */
     process(inputs, time) {
-        if (Math.abs(time - this.last - 20) > .01 ||
-            inputs.some(s => this.spectra.has(s.id) && this.spectra.get(s.id).resets !== s.resets))
+        if (time - this.last >= 40)
             this.clear();
+        for (const input of inputs) {
+            const old = this.spectra.get(input.id);
+            if (old && old.resets !== input.resets)
+                this.clear(input.id);
+        }
         this.last = time;
         const sources = inputs.map(input => {
             let s = this.spectra.get(input.id);

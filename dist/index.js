@@ -158,6 +158,11 @@ class Source {
         return true;
     }
 }
+/** Reject invalid or duplicate registrations before changing either engine. */
+function validateSource(id, rate, exists) {
+    if (typeof id !== 'string' || !id || exists || !Number.isInteger(rate) || rate < 16000 || rate > 96000 || rate % 50)
+        throw new RangeError('Source ID or rate');
+}
 /** Create an independent mixer with caller-paced 20 ms playout. */
 export function createAudioFusion(options = {}) {
     return engine(settings(options), (_sources, pcm) => pcm);
@@ -166,25 +171,24 @@ export function createAudioFusion(options = {}) {
 export function createSpeechFusion(options = {}) {
     const config = speechSettings(options);
     const processor = new SpeechProcessor(config);
-    return engine(settings({ latencyMs: config.latencyMs }), (sources, _pcm, time) => processor.process(sources, time), () => processor.clear());
+    return engine(settings({ latencyMs: config.latencyMs }), (sources, _pcm, time) => processor.process(sources, time), (id) => processor.clear(id));
 }
 /** Share clock recovery and buffering without exposing aligned recordings. */
 function engine({ mode, latencyMs }, render, reset) {
     const sources = new Map();
-    let stopped = false, last = -Infinity;
+    let stopped = false, last = -Infinity, requested = -Infinity;
     function active() { if (stopped)
         throw new Error('Stopped'); }
     return {
         /** Open a source with a unique ID and sample rate in Hz. */
         addSource(id, rate) {
             active();
-            if (typeof id !== 'string' || !id || sources.has(id) || !Number.isInteger(rate) || rate < 16000 || rate > 96000 || rate % 50)
-                throw new RangeError('Source ID or rate');
+            validateSource(id, rate, sources.has(id));
             sources.set(id, new Source(id, rate));
         },
         /** Forget the source and its queued audio. */
         removeSource(id) { if (sources.delete(id))
-            reset?.(); },
+            reset?.(id); },
         /** Submit a mono packet with a capture timestamp in milliseconds. */
         pushFrame(frame) {
             active();
@@ -198,8 +202,12 @@ function engine({ mode, latencyMs }, render, reset) {
         /** Return 320 mono samples at 16 kHz for mixer time minus latency. */
         pull(time) {
             active();
-            if (!validTime(time) || time <= last)
+            if (!validTime(time) || time <= requested || time <= last)
                 throw new RangeError('Expected increasing time');
+            requested = time;
+            // Avoid moving a speech window for small changes in the caller's timer.
+            if (reset && Math.abs(time - last - 20) < 10)
+                time = last + 20;
             last = time;
             const out = new Float32Array(320);
             const all = [...sources.values()];
@@ -229,37 +237,170 @@ export function createLiveFusion({ onAudioFrame, onStats, onError, ...options })
 }
 /** Deliver processed speech blocks from the same bounded module worker. */
 export function createLiveSpeechFusion({ onBlock, onStats, onError, ...options }) {
-    return startWorker(speechSettings(options), onBlock, onStats, onError);
+    const config = speechSettings(options);
+    validateCallbacks(onBlock, onStats, onError);
+    const rates = new Map();
+    let endpoint;
+    let stopped = false, last = -Infinity;
+    function stop() {
+        if (stopped)
+            return;
+        stopped = true;
+        rates.clear();
+        endpoint?.stop();
+    }
+    function deliver(block) {
+        if (stopped)
+            return;
+        if (block.time <= last) {
+            endpoint.stop();
+            recover('Non-increasing speech timestamp');
+            return;
+        }
+        last = block.time;
+        try {
+            onBlock(block);
+        }
+        catch (e) {
+            stop();
+            throw e;
+        }
+    }
+    /** Keep registrations, discarding unacknowledged packets from the failed worker. */
+    function recover(reason) {
+        if (stopped)
+            return;
+        const local = createSpeechFusion(config);
+        for (const [id, rate] of rates)
+            local.addSource(id, rate);
+        let tick = Math.max(performance.now(), last + config.latencyMs + 40), count = 0;
+        const timer = setInterval(() => {
+            try {
+                const now = performance.now();
+                if (!validTime(now))
+                    throw new Error('Invalid browser clock');
+                if (now - tick > 200)
+                    tick = now;
+                while (!stopped && tick <= now) {
+                    deliver(local.pull(tick));
+                    tick += 20;
+                    if (!stopped && ++count % 25 === 0)
+                        onStats?.(local.getStats());
+                }
+            }
+            catch (e) {
+                stop();
+                notify(onError, String(e));
+            }
+        }, 10);
+        endpoint = {
+            addSource: local.addSource,
+            removeSource: local.removeSource,
+            pushFrame(frame) {
+                try {
+                    local.pushFrame(frame);
+                    return true;
+                }
+                catch (e) {
+                    notify(onError, String(e));
+                    return false;
+                }
+            },
+            stop() { clearInterval(timer); local.stop(); }
+        };
+        queueMicrotask(() => { if (!stopped)
+            notify(onError, 'Continuing speech processing on main thread: ' + reason); });
+    }
+    /** An exception in a caller's stats handler also closes the public handle. */
+    function deliverStats(stats) {
+        try {
+            onStats?.(stats);
+        }
+        catch (e) {
+            stop();
+            throw e;
+        }
+    }
+    try {
+        endpoint = startWorker(config, deliver, deliverStats, onError, recover);
+    }
+    catch (e) {
+        recover(String(e));
+    }
+    return {
+        /** Register a source for normal playback and possible worker recovery. */
+        addSource(id, rate) {
+            if (stopped)
+                throw new Error('Stopped');
+            validateSource(id, rate, rates.has(id));
+            endpoint.addSource(id, rate);
+            rates.set(id, rate);
+        },
+        /** Forget the source in both the driver and the active engine. */
+        removeSource(id) {
+            if (rates.delete(id))
+                endpoint.removeSource(id);
+        },
+        /** Submit audio to the active engine, or return false on backpressure or stop. */
+        pushFrame(frame) { return !stopped && endpoint.pushFrame(frame); },
+        /** Terminate the active driver and erase registrations. */
+        stop
+    };
 }
-function startWorker(config, consume, onStats, onError) {
+/** Protect audio cleanup from errors thrown by a reporting callback. */
+function notify(onError, message) {
+    try {
+        (onError ?? console.error)(message);
+    }
+    catch (cause) {
+        console.error('Worker error handler failed', cause);
+    }
+}
+/** Reject missing handlers before allocating a driver. */
+function validateCallbacks(consume, onStats, onError) {
     if (typeof consume !== 'function' || (onStats !== undefined && typeof onStats !== 'function') ||
         (onError !== undefined && typeof onError !== 'function'))
         throw new TypeError('Expected mixer callbacks');
+}
+/** Check the worker envelope before delivering any buffers to callers. */
+function isBlock(block, output) {
+    if (!block || !Number.isFinite(block.time) || typeof block.speech !== 'boolean' ||
+        typeof block.overlap !== 'boolean' || !Array.isArray(block.channels))
+        return false;
+    const split = output === 'separated' && block.overlap;
+    if (block.channels.length !== (split ? 2 : 1))
+        return false;
+    return block.channels.every(v => v?.pcm instanceof Float32Array && v.pcm.length === 320 &&
+        v.pcm.every(x => Math.abs(x) <= 1) && (split ? typeof v.focus === 'string' && v.focus.length > 0 : v.focus === null)) &&
+        (!split || block.channels[0].focus !== block.channels[1].focus);
+}
+function startWorker(config, consume, onStats, onError, recover) {
+    validateCallbacks(consume, onStats, onError);
     if (typeof Worker !== 'function')
         throw new DOMException('Module workers unavailable', 'NotSupportedError');
     const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
     let pending = 0, stopped = false;
+    let watchdog;
+    let lastOutput = performance.now();
     /** Detach all handlers before terminating, including on failed startup. */
     function stop() {
         if (stopped)
             return;
         stopped = true;
+        if (watchdog !== undefined)
+            clearInterval(watchdog);
         worker.onmessage = worker.onerror = worker.onmessageerror = null;
         worker.terminate();
     }
-    /** Report asynchronously delivered failures without breaking acknowledgments. */
-    function report(message) {
-        try {
-            (onError ?? console.error)(message);
-        }
-        catch (cause) {
-            console.error('Worker error handler failed', cause);
-        }
-    }
-    /** Shut down before notifying the caller of a terminal worker error. */
+    /** Device-side failure permits failover. Consumer exceptions end delivery. */
     function fail(message) {
+        if (stopped)
+            return;
         stop();
-        report(message);
+        if (recover)
+            recover(message);
+        else
+            notify(onError, message);
     }
     worker.onerror = e => {
         e.preventDefault();
@@ -274,17 +415,15 @@ function startWorker(config, consume, onStats, onError) {
             return;
         }
         if (typeof data?.error === 'string') {
-            report(data.error);
+            notify(onError, data.error);
             return;
         }
         try {
             if (Array.isArray(data?.stats))
                 onStats?.(data.stats);
-            else if ('output' in config && data?.block && Number.isFinite(data.block.time) &&
-                Array.isArray(data.block.channels) && data.block.channels.length >= 1 && data.block.channels.length <= 2 &&
-                data.block.channels.every((v) => v?.pcm instanceof Float32Array &&
-                    v.pcm.length === 320 && v.pcm.every(Number.isFinite))) {
+            else if ('output' in config && isBlock(data?.block, config.output)) {
                 worker.postMessage({ ack: true });
+                lastOutput = performance.now();
                 const receive = consume;
                 receive(data.block);
             }
@@ -298,11 +437,18 @@ function startWorker(config, consume, onStats, onError) {
                 fail('Invalid audio worker message');
         }
         catch (e) {
-            fail(String(e));
+            stop();
+            notify(onError, String(e));
         }
     };
     try {
         worker.postMessage({ options: config, origin: performance.timeOrigin });
+        // Even with no microphones the worker owes one silent block every 20 ms.
+        if (recover)
+            watchdog = setInterval(() => {
+                if (performance.now() - lastOutput > 2000)
+                    fail('Audio worker stopped delivering blocks');
+            }, 250);
     }
     catch (e) {
         stop();
