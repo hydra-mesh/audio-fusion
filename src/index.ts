@@ -351,7 +351,7 @@ function startWorker(config:Required<Options>|Required<SpeechOptions>,
   let pending=0, stopped=false
   let watchdog:ReturnType<typeof setInterval>|undefined
   let lastOutput=performance.now(),lastPoll=lastOutput
-  let timeoutMs=2000
+  let timeoutMs=2000,grace=false
   /** Detach all handlers before terminating, including on failed startup. */
   function stop(){
     if(stopped)return
@@ -389,7 +389,8 @@ function startWorker(config:Required<Options>|Required<SpeechOptions>,
         if(data.block.time>now+100)return fail('Future speech timestamp')
         if(!acknowledge())return
         lastOutput=now
-        timeoutMs=500
+        timeoutMs=220
+        grace=false
         const receive=consume as (block:SpeechBlock)=>void
         receive(data.block)
       }else if('mode' in config && isPcm(data?.pcm) && validTime(data.time)){
@@ -404,11 +405,14 @@ function startWorker(config:Required<Options>|Required<SpeechOptions>,
     // Even with no microphones the worker owes one silent block every 20 ms.
     if(recover)watchdog=setInterval(()=>{
       const now=performance.now()
-      const delayed=now-lastPoll>200
+      const delayed=now-lastPoll>125
       lastPoll=now
-      // Give queued messages one turn after a blocked UI resumes.
-      if(!delayed && now-lastOutput>timeoutMs)fail('Audio worker stopped delivering blocks')
-    },100)
+      if(now-lastOutput<=timeoutMs)return
+      // Allow queued messages one turn after a blocked UI resumes. A throttled
+      // interval must not keep granting grace without any new worker output.
+      if(delayed && !grace){grace=true;return}
+      fail('Audio worker stopped delivering blocks')
+    },50)
   }
   catch(e){stop();throw e}
   return {
@@ -508,7 +512,8 @@ export async function capture(
     for(const track of tracks)track.addEventListener('ended',unplugged)
     node=new AudioWorkletNode(ctx,'fusion-input',{channelCount:1,channelCountMode:'explicit'})
     ctx.createMediaStreamSource(stream).connect(node).connect(ctx.destination)
-    let origin:number|undefined
+    let origin:number|undefined,lastSeq=-1,lastTime=-Infinity
+    let aheadSince:number|undefined
     node.onprocessorerror=()=>fail(new Error('Audio worklet processor failed'))
     node.port.onmessageerror=()=>fail(new Error('Audio worklet message could not be decoded'))
     node.port.onmessage=({data})=>{
@@ -522,12 +527,41 @@ export async function capture(
       try{node!.port.postMessage(pcm,[pcm.buffer])}
       catch(e){fail(e);return}
       if(!copy){report(new RangeError('Nonfinite microphone samples'));return}
-      const observed=performance.now()-(seq+1)*20
-      origin??=observed
-      const error=observed-origin
-      // Track slow clock error while rejecting short main-thread scheduling spikes.
-      origin+=Math.abs(error)>120 ? error : clamp(error*.02,-.05,.05)
-      try{callback({seq,pcm:copy,time:origin+seq*20,sampleRate:ctx.sampleRate})}
+      // Arrival can lag by multiple hops when the UI is blocked. Worklet
+      // frames and AudioContext.currentTime share the device render clock.
+      const endFrame=data.endFrame
+      let clock:number,now:number
+      try{clock=ctx.currentTime;now=performance.now()}
+      catch(e){fail(e);return}
+      const end=typeof endFrame==='number'?endFrame/ctx.sampleRate:NaN
+      if(seq<=lastSeq || !validTime(now) || !validTime((seq+1)*20) ||
+        (endFrame!==undefined && (!Number.isSafeInteger(endFrame) ||
+          endFrame<(seq+1)*copy.length || !Number.isFinite(clock) || end>clock+.125))){
+        report(new RangeError('Invalid worklet clock or sequence'))
+        return
+      }
+      // An older cached processor may still send packets without endFrame.
+      const age=endFrame===undefined?0:Math.max(0,clock-end)*1000
+      const observed=now-age-(seq+1)*20
+      const error=observed-(origin??observed)
+      // Some render threads catch up in bursts after a UI stall. Wait for
+      // persistent evidence before moving a continuous sample clock forward.
+      if(error>120 && seq===lastSeq+1)aheadSince??=now
+      else aheadSince=undefined
+      const confirming=aheadSince!==undefined && now-aheadSince<100
+      const correction=confirming?0:Math.abs(error)>120 ? error : clamp(error*.02,-.05,.05)
+      // Some engines update the device clock in bursts. A completed block
+      // cannot start in the future, even while the clock estimate converges.
+      const next=Math.min((origin??observed)+correction,now-seq*20)
+      const time=next+seq*20
+      if(!validTime(time) || time<=lastTime){
+        report(new RangeError('Non-increasing capture clock'))
+        return
+      }
+      origin=next
+      lastTime=time
+      lastSeq=seq
+      try{callback({seq,pcm:copy,time,sampleRate:ctx.sampleRate})}
       catch(e){fail(e)}
     }
     return stop

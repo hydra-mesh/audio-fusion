@@ -15,7 +15,7 @@ class Capture extends AudioWorkletProcessor {
       if(this.frame)this.frame[this.offset]=input?.[i]??0
       if(++this.offset===sampleRate/50){
         const pcm=this.frame
-        if(pcm)this.port.postMessage({seq:this.seq,pcm},[pcm.buffer])
+        if(pcm)this.port.postMessage({seq:this.seq,endFrame:currentFrame+i+1,pcm},[pcm.buffer])
         this.seq++
         this.offset=0
       }

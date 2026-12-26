@@ -162,3 +162,45 @@ took 93.95 s, with 0.734 ms p95 and 94.82 ms maximum tick duration.
 Other tests ran concurrently. The largest stall exceeded a 20 ms budget.
 See [browser recovery and the CPU contention failure](../docs/BROWSERS.md#speech-worker-failure-and-recovery)
 for wall-clock tests, including 94 fault checks per browser.
+
+## Eight-hour speech and 24-hour clock probes
+
+Run from the root after a build, with Node 24. Both commands use accelerated time.
+
+```sh
+node diagnostics/long.mjs 86400
+node --expose-gc diagnostics/session.mjs 28800
+SPEECH_STEPS=15000 FUZZ_ROUNDS=10000 npm test
+```
+
+[Clock results](clock-24h.txt) cover 4,320,000 equal-mix blocks with
+opposite 100 ppm skews. Neither source lost a packet or reset. Maximum
+sample error after warmup was 1.49 × 10⁻⁸ and peak queue depth was 9.
+
+[Session results](session-8h.jsonl) cover 1,440,000 public separated
+pulls, 16 and 48 kHz, opposite 100 ppm skews and four rotating phases
+of tones and silence. The second source unregisters for two seconds
+each minute and goes silent for two minutes every ten minutes. Rejoins
+inside those outages do not count as separate resumption opportunities.
+There were 5,213 intentionally late submissions and 8,123 withheld
+packets outside outages. Of 432 expected returns, all reached nonzero
+input RMS within seven ticks (140 ms). A separate 5,760 checks require
+an overlap flag during known simultaneous tones. Every channel had
+320 normalized samples and every block had the expected time. The
+peak post-pull queue was 9.
+
+The p95 tick cost including enqueue and pull was 0.416 ms. Of all ticks,
+2,863 exceeded 20 ms, up to 119.52 ms under concurrent CPU work. This
+was a virtual clock. It does not imply uninterrupted real-time delivery.
+The [browser tests](../docs/BROWSERS.md) measure that separately.
+
+Sampling every ten virtual minutes after requesting GC, heap usage was
+4.01 MB at hours four and eight. RSS grew from 83.5 MB at minute ten to
+245.9 MB at hour four and 252.0 MB at hour eight. Array buffer totals
+varied, including an 11.52 MB fixed timing array. Public queues stayed
+bounded. The RSS trend alone cannot distinguish allocator retention
+from a leak. The test makes no permanent heap bound claim.
+
+The expanded suite passed 34 tests, including malformed worklet clocks,
+1,000 seeded sequences of duplicate and corrupt metadata followed by valid
+packets, 300,000 mutated packet steps and 30,000 speech ticks.

@@ -1,0 +1,31 @@
+{
+  node: 'v24.22.3',
+  cpu: 'AMD EPYC 9V74 80-Core Processor',
+  seconds: 86400,
+  wallSeconds: 144.87098574099997,
+  p95Ms: 0.03402999999889289,
+  peakQueue: 9,
+  peakError: 1.488660927861929e-8,
+  stats: [
+    {
+      id: 'a',
+      buffered: 8,
+      gain: 0.5,
+      rms: 0.15129677062432725,
+      dropped: 0,
+      missing: 0,
+      driftPpm: -99.99999999995009,
+      resets: 0
+    },
+    {
+      id: 'b',
+      buffered: 8,
+      gain: 0.5,
+      rms: 0.15970856066059166,
+      dropped: 0,
+      missing: 0,
+      driftPpm: 99.999999999949,
+      resets: 0
+    }
+  ]
+}

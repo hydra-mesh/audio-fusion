@@ -6,12 +6,14 @@ test('a missing channel preserves time and buffer exhaustion skips whole packets
   const sent=[]
   let Processor
   globalThis.sampleRate=16000
+  globalThis.currentFrame=0
   globalThis.AudioWorkletProcessor=class {
     port={postMessage:frame=>sent.push(frame)}
   }
   globalThis.registerProcessor=(_,type)=>{Processor=type}
   t.after(()=>{
     delete globalThis.sampleRate
+    delete globalThis.currentFrame
     delete globalThis.AudioWorkletProcessor
     delete globalThis.registerProcessor
   })
@@ -20,6 +22,7 @@ test('a missing channel preserves time and buffer exhaustion skips whole packets
   const render=(length,value)=>{
     const input=value===undefined?[]:[new Float32Array(length).fill(value)]
     assert.equal(worklet.process([input],[[new Float32Array(length)]]),true)
+    globalThis.currentFrame+=length
   }
   render(128,.25)
   render(128)
@@ -31,5 +34,6 @@ test('a missing channel preserves time and buffer exhaustion skips whole packets
   worklet.port.onmessage({data:sent[0].pcm})
   render(320,.75)
   assert.equal(sent.at(-1).seq,11)
+  assert.equal(sent.at(-1).endFrame,3840)
   assert.ok(sent.at(-1).pcm.every(x=>x===.75))
 })
