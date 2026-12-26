@@ -207,3 +207,21 @@ from a leak. The test makes no permanent heap bound claim.
 The expanded suite passed 34 tests, including malformed worklet clocks,
 1,000 seeded sequences of duplicate and corrupt metadata followed by valid
 packets, 300,000 mutated packet steps and 30,000 speech ticks.
+
+## Central benchmark regression checks
+
+The push workflow compares the output of `node research/detector/check.mjs`
+with [the measured counts](../research/detector/counts.txt). A changed
+count fails the build for review. It does not certify target attainment.
+[Whisper replays](../research/live) and the [game turn](../research/tabletop)
+run separately and require a local model. See [browser replay](../docs/BROWSERS.md#bounded-replay-on-worker-failure)
+for the first failure and verification of the fix.
+
+The full `SPEECH_STEPS=15000 FUZZ_ROUNDS=10000 npm test` run passed 40
+tests on Node 24.22.3 including 45,000 speech ticks across mixed, mask
+and hybrid. A public API test swaps microphone labels while changing
+partners and verifies the near and far tone levels. A second mutates
+caller buffers, replaces a source and forces recovery at a known clock.
+In a disposable copy of dist, reversing the output arguments of
+`this.hybrid.process` failed the first test, and forcing the fallback
+resume condition to false failed the second. The unchanged build passed.
