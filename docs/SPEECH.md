@@ -93,6 +93,11 @@ show where the gain helps and where it triggers false splits.
 - A shared peak envelope tracks the highest block RMS with a decay of 0.99
   per hop. The common gain targets 0.12 RMS and stays between 1 and 4.
   It preserves arrival ratios while making quiet inputs easier to detect.
+- With multiple inputs the speech flag uses a separate activity detector.
+  It can follow faint pitch for up to six hops and extend activity for
+  up to eight hops while adjacent windows retain speech-band energy.
+  Sharp peaks above 24 times the mean power cannot start this activity.
+  An active split always reports speech. The flag never gates the audio.
 - On pitched arrivals with a voiced peer and correlation above 0.88, each
   participating microphone updates a smoothed level estimate. During a
   split the square root of the relative level scales the pair reciprocally,
@@ -103,7 +108,9 @@ show where the gain helps and where it triggers false splits.
   spectral centroid must exceed the candidate's by a factor above 1.5 and
   correlation must drop by more than 0.2 after pre-emphasis at the same lag.
   A rejected candidate does not block evaluation of other microphones.
-  The check is disabled while a pair is active.
+  A second check blocks onset if every input is voiced, all correlations
+  with the strongest exceed 0.70 and the weakest has at least 25% of its
+  residual energy. Both checks are disabled while a pair is active.
 - For each selected microphone a single complex tap predicts late energy
   from 40 ms earlier by variance-weighted recursive least squares. The
   prediction is limited to half the current magnitude. This simplifies
@@ -112,7 +119,7 @@ show where the gain helps and where it triggers false splits.
   Two exponentially smoothed Hermitian covariance matrices feed a Souden
   MVDR beamformer and a multichannel Wiener filter. The local mask weights
   the beamformer, its complement weights the Wiener estimate. The cleaned
-  spectrum limits each output magnitude.
+  spectrum limits each output bin to twice its local cleaned power (+3 dB).
 - The additional pair state is 22 × 513 doubles (about 88 KiB). It is
   discarded on a change of pair, return to mono or clock discontinuity.
   Level calibration stays with each microphone until removal or reset.

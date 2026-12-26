@@ -6,7 +6,7 @@ Combine timestamped microphone streams from independent devices into 16 kHz mono
 
 [Open the benchmark and room demo](https://hydra-mesh.github.io/audio-fusion/) · [Words retained per speaker](https://github.com/hydra-mesh/audio-fusion/blob/main/docs/OVERLAP.md) · [Browser comparisons](https://github.com/hydra-mesh/audio-fusion/blob/main/docs/CANDIDATES.md) · [Review and two-laptop test](https://github.com/hydra-mesh/audio-fusion/blob/main/docs/REVIEW.md)
 
-[Hydra readiness and field checklist](https://github.com/hydra-mesh/audio-fusion/blob/main/docs/READINESS.md) · [Dutch and Flemish results](https://github.com/hydra-mesh/audio-fusion/blob/main/research/dutch/README.md) · [Virtual game tables](https://github.com/hydra-mesh/audio-fusion/blob/main/research/party/README.md)
+[Hydra readiness and field checklist](https://github.com/hydra-mesh/audio-fusion/blob/main/docs/READINESS.md) · [Dutch and Flemish results](https://github.com/hydra-mesh/audio-fusion/blob/main/research/dutch/README.md) · [Room and microphone results](https://github.com/hydra-mesh/audio-fusion/tree/main/research/rooms) · [Virtual game tables](https://github.com/hydra-mesh/audio-fusion/blob/main/research/party/README.md)
 
 ## Install
 

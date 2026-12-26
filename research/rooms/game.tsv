@@ -1,0 +1,9 @@
+scene	method	active	speech	idle	trigger	single	falseSplit	both	split	correctPair
+busy	before-mask	302	249	238	44	302	65	0	0	0
+busy	before-hybrid	302	267	238	60	302	98	0	0	0
+busy	after-mask	302	249	238	44	302	65	0	0	0
+busy	after-hybrid	302	263	238	99	302	98	0	0	0
+quiet	before-mask	302	258	238	6	302	88	0	0	0
+quiet	before-hybrid	302	276	238	6	302	105	0	0	0
+quiet	after-mask	302	258	238	6	302	88	0	0	0
+quiet	after-hybrid	302	272	238	4	302	105	0	0	0

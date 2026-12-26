@@ -41,6 +41,9 @@ export declare class SpeechProcessor {
     private pair?;
     private hang;
     private envelope;
+    private activity;
+    private pitchHold;
+    private priorBand;
     private talking;
     private last;
     constructor(options: Required<SpeechOptions>);

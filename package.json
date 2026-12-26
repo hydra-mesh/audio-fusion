@@ -31,7 +31,7 @@
     "test:endurance": "node diagnostics/long.mjs && node diagnostics/speech-long.mjs 3600 mixed && node diagnostics/speech-long.mjs 3600 separated && node --expose-gc diagnostics/session.mjs 3600 hybrid"
   },
   "devDependencies": {
-    "@hydra-mesh/benchmark-data": "github:hydra-mesh/benchmark-data#cb6391416942074370ccc34032a517dc07bd0b28",
+    "@hydra-mesh/benchmark-data": "github:hydra-mesh/benchmark-data#2fc3d643261e7835da21d7cbfc4891881de9523f",
     "playwright": "1.56.1",
     "publint": "0.3.25",
     "typescript": "5.9.3"

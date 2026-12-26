@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Improved quiet speech detection and allowed 3 dB more headroom in the optional hybrid separator. [Per-speaker results](research/live/tuned.md) and [room tests](research/rooms) document regressions and missed overlaps. Mixed output and default separation are unchanged.
+
 - Reduced false hybrid splits from filtered microphone copies at the start of overlap. This applies to three or more microphones. See the [four-microphone checks](research/detector).
 - Added the MIT license for Audio Fusion and its original documentation. External recordings, models, test dependencies and the demo network adapter retain their own terms.
 - Added clean builds, distribution and license checks, and downloadable npm packages with SHA-256 checksums in Actions.

@@ -38,19 +38,27 @@ active frames of solo takes. Lower is better for inactive and false columns.
 | Group | Separator | Speech / active | Speech / inactive | Split / both | False / one in pair takes | False / solo |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Development | Mask | 1903/2226 | 110/713 | 429/600 | 91/1258 | 0/368 |
-| Development | Hybrid | 1908/2226 | 112/713 | 481/600 | 97/1258 | 0/368 |
+| Development | Hybrid | 2182/2226 | 107/713 | 481/600 | 97/1258 | 0/368 |
 | Check | Mask | 2419/2467 | 249/1083 | 750/910 | 199/910 | 0/647 |
-| Check | Hybrid | 2424/2467 | 261/1083 | 782/910 | 214/910 | 0/647 |
+| Check | Hybrid | 2434/2467 | 226/1083 | 782/910 | 214/910 | 0/647 |
 | Hall | Mask | 851/877 | 93/779 | 130/249 | 28/416 | 0/212 |
-| Hall | Hybrid | 867/877 | 120/779 | 134/249 | 28/416 | 6/212 |
+| Hall | Hybrid | 873/877 | 80/779 | 134/249 | 28/416 | 6/212 |
 | Alternate | Mask | 4260/4538 | 341/1761 | 767/1531 | 120/2058 | 0/949 |
-| Alternate | Hybrid | 4291/4538 | 366/1761 | 891/1531 | 162/2058 | 53/949 |
+| Alternate | Hybrid | 4481/4538 | 353/1761 | 891/1531 | 144/2058 | 4/949 |
 
 Both modes returned zero speech flags across 3,833 noise-only frames.
 The near and staggered breakdown is in [counts.txt](counts.txt).
-## Screening filtered copies
 
-Compare against 176fd4a by exporting its distribution into a temporary directory.
+The latest hybrid changes raise speech recall from 1908 to 2182 in
+Development. With at least three voiced microphones, a split cannot start
+if every microphone correlates above 0.70 with the strongest and the weakest
+has at least a quarter of its residual energy. This reduces alternate solo
+false splits from 53 to 4 while keeping 891 overlap hits. See the [room
+tests](../rooms) for harder noise and overlap cases.
+
+## Earlier filtered-copy check at c013f25
+
+To include the subsequent tuning, compare the current build against 176fd4a.
 The new runner exercises both versions on identical inputs.
 
 ```sh
@@ -63,8 +71,7 @@ With the same 134/249 hall overlap hits, false splits during single-active
 frames in paired takes fell from 59 to 28 of 416. Isolated soft speech fell
 from 34 to 6 false splits in 212 frames. Checking filtered copies during
 an active split also lost three overlap hits in Alternate. Checking only at
-onset kept all 891 previous hits there. Alternate's 53 false solo splits
-remain. The default mask is safer for a single voice in these scenes.
+onset kept all 891 previous hits there. Alternate still had 53 false solo splits at c013f25. The default mask is safer for a single voice in these scenes.
 
 The [live replay](../live) produced byte-identical hybrid audio and
 routing flags on all four cases, including the solo controls. There is

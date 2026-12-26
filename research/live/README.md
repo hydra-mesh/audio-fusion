@@ -1,5 +1,7 @@
 # First-frame speech with a quieter second voice
 
+For the latest comparison see [hybrid tuning](tuned.md). The tables below describe c013f25.
+
 This small offline check uses the pinned [Hydra benchmark data](https://github.com/hydra-mesh/benchmark-data/tree/cb6391416942074370ccc34032a517dc07bd0b28).
 The eight utterances are from [Google FLEURS](https://huggingface.co/datasets/google/fleurs)
 (CC BY 4.0, Dutch and US English test recordings). `tabletop-noise` supplies
@@ -16,7 +18,8 @@ set CLI and MODEL to the absolute paths of whisper-cli and the model.
 ```sh
 work=$(mktemp -d)
 modes='near equal adaptive mixed split gain hybrid'
-node research/live/replay.mjs "$work" dist $modes
+git archive c013f25 dist package.json | tar -x -C "$work"
+node research/live/replay.mjs "$work" "$work/dist" $modes
 python research/live/decode.py "$work" "$CLI" "$MODEL" $modes
 python research/live/score.py "$work" $modes > words.tsv 2> detection.tsv
 ```

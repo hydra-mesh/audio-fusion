@@ -51,6 +51,9 @@ class Spectrum {
     level = 1;
     age = 0;
     energy = 0;
+    band = 0;
+    candidate = false;
+    pitchHold = 0;
     voiced = false;
     periodic = false;
     // Only separated output may need to synthesize the previous hop with a new mask.
@@ -70,7 +73,7 @@ class Spectrum {
         this.level += .025 * (rms - this.level);
     }
     /** Use the previous and current packets to analyze one 40 ms window. */
-    update(input, strength, boost) {
+    update(input, strength, boost, expanded) {
         const { samples, x, y, power, floor, tail } = this;
         if (this.previous) {
             this.previous.x.set(x.subarray(0, bins));
@@ -129,6 +132,31 @@ class Spectrum {
         this.energy = residual;
         this.voiced = residual > 9 && residual > .39 * energy && energy > .38 * total && peak > .023 * energy;
         this.periodic = this.voiced && peak > .055 * energy && periodic(samples);
+        if (expanded) {
+            // Discount shared gain at moderate levels. Keep some of its benefit
+            // when the gain approaches its maximum on very quiet microphones.
+            this.band = energy / Math.min(boost, 6 / boost) ** 2;
+            this.pitchHold = 0;
+            this.candidate = false;
+            if (residual <= .25)
+                return;
+            // A sharp impact can ring periodically for a few milliseconds.
+            // Compare the squared peak to mean power over this analysis window.
+            let sum = 0, max = 0;
+            for (let j = 0; j < samples.length; j++) {
+                const v = samples[j] * samples[j];
+                sum += v;
+                max = Math.max(max, v);
+            }
+            if (max * samples.length > 24 * sum)
+                return;
+            this.candidate = residual > .5 && residual > .15 * energy && energy > .5 * total && peak > .05 * energy;
+            if (this.periodic)
+                this.pitchHold = 4;
+            else if (!this.voiced && residual > .45 * energy && energy > .55 * total &&
+                peak > .08 * energy && periodic(samples))
+                this.pitchHold = 6;
+        }
     }
 }
 /** Reject isolated impacts by looking for repeated pitch periods from 80–400 Hz. */
@@ -312,6 +340,9 @@ export class SpeechProcessor {
     pair;
     hang = 0;
     envelope = 0;
+    activity = 0;
+    pitchHold = 0;
+    priorBand = 0;
     talking = 0;
     last = -Infinity;
     constructor(options) {
@@ -323,6 +354,7 @@ export class SpeechProcessor {
             this.spectra.clear();
         else if (!this.spectra.delete(id))
             return;
+        this.activity = this.pitchHold = this.priorBand = 0;
         if (!this.spectra.size) {
             this.talking = 0;
             this.envelope = 0;
@@ -357,13 +389,14 @@ export class SpeechProcessor {
                     this.envelope = Math.max(this.envelope, input.rms);
             boost = Math.max(1, Math.min(4, .12 / (this.envelope + 1e-6)));
         }
+        const expanded = this.options.separation === 'hybrid' && inputs.length > 1;
         const sources = inputs.map(input => {
             let s = this.spectra.get(input.id);
             if (!s) {
                 s = new Spectrum(input.id, input.resets, this.options.output === 'separated');
                 this.spectra.set(input.id, s);
             }
-            s.update(input, this.options.suppression, boost);
+            s.update(input, this.options.suppression, boost, expanded);
             return s;
         }).sort((a, b) => b.energy - a.energy);
         const main = sources[0];
@@ -387,7 +420,11 @@ export class SpeechProcessor {
             }
             return { source, lag: correlation > .62 ? lag : 0, correlation, offset: lag };
         });
-        if (this.talking && main.voiced) {
+        // If every microphone hears a strong, correlated copy of the main
+        // arrival, a filter difference alone can mimic two distinct voices.
+        const common = checkCopies && aligned.every(({ source, correlation }) => source.voiced && correlation > .7) &&
+            sources[sources.length - 1].energy >= main.energy * .25;
+        if (this.talking && main.voiced && !common) {
             for (const { source, correlation, offset } of aligned) {
                 if (!source.voiced || correlation >= .83)
                     continue;
@@ -418,7 +455,23 @@ export class SpeechProcessor {
             this.pair = undefined;
         }
         const pcm = combine(this.mixed, aligned);
-        const base = { time: time - 20, speech: this.talking > 0 || !!this.pair, overlap: !!this.pair };
+        // The emitted hop is shared by the previous and current analysis windows.
+        // Extend pitch evidence to unvoiced syllables only while band energy persists.
+        let speech = this.talking > 0;
+        if (expanded) {
+            let band = 0;
+            this.activity = Math.max(0, this.activity - 1);
+            this.pitchHold = Math.max(0, this.pitchHold - 1);
+            for (const s of sources) {
+                if (s.candidate)
+                    this.activity = 8;
+                this.pitchHold = Math.max(this.pitchHold, s.pitchHold);
+                band = Math.max(band, s.band);
+            }
+            speech = this.pitchHold > 0 || (this.activity > 0 && this.priorBand + band > 6);
+            this.priorBand = band;
+        }
+        const base = { time: time - 20, speech: speech || !!this.pair, overlap: !!this.pair };
         if (this.options.output === 'separated' && this.pair) {
             const [a, b] = this.pair;
             const focus = (x, y) => {

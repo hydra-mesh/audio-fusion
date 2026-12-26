@@ -9,23 +9,29 @@ capture and worker timing. No transcription model is loaded by the package.
 ## Central benchmark follow-up
 
 **Keep the default mask.** The new hybrid mode can help quiet inputs.
-In [four bilingual test cases](../research/live) it recovered 57/79 quiet
+In [four bilingual test cases](../research/live/tuned.md) it recovered 58/79 quiet
 reference words across combined takes, compared with 43/79 using the mask.
-Ten additional hits came from the front end and four from spatial filtering.
+The three-microphone Dutch case still loses two of eight solo hits.
 The louder voice scored 46/56 versus 38/56. Near microphones alone
 scored 58/79 and 41/56. These totals include solo tails.
 
-The [Dutch game turn](../research/tabletop) went the other way. The
+An earlier [Dutch game turn](../research/tabletop) went the other way. The
 default mask recovered 30/42 seat A words across six variants, hybrid
 25/42. Whisper missed the die result even on the isolated source.
 In a [four-microphone hall](../research/detector) the hybrid detector
 split 6/212 active solo blocks, down from 34/212. Another simulated room
-remained at 53/949. The mask had zero solo splits in both tests.
+fell from 53/949 to 4/949. The mask had zero solo splits in both tests.
+
+The [room tests](../research/rooms) reveal a routing problem. In Dutch
+two-reader takes, hybrid found 457/730 overlapping frames but selected
+both near microphones in just 160. It recovered 34/85 quiet words versus
+22 for mixed and 30 for mask. The louder seat scored 27/90 versus 29 and 32.
+A focused microphone cannot serve as a reliable speaker ID.
 
 | Target | Observed | Assessment |
 |---|---|---|
-| Quiet speaker retains ≥80% of solo matches | Hybrid 55/61 overall but NL3 5/8. Earlier [Dutch and Flemish](../research/dutch/README.md) 7/13, Piper game lines 2/6, [eight readers](../research/party/README.md) 3/24 | Miss |
-| Speech recall ≥98% | Hybrid 96.7%, Dutch and eSpeak 98.77%, eight readers 92.90% | Room dependent |
+| Quiet speaker retains ≥80% of solo matches | Hybrid 56/61 overall but NL3 6/8 and Dutch living room 29/47. Earlier [Dutch and Flemish](../research/dutch/README.md) 7/13, Piper game lines 2/6, [eight readers](../research/party/README.md) 3/24 | Miss |
+| Speech recall ≥98% | Hybrid 99.3% on four clips, 68.0% on AMI array microphones, Dutch and eSpeak 98.77%, eight readers 92.90% | Room dependent |
 | False overlap during one active voice <5% | Hybrid 27.0%, mask 20.3% on live replay. Dutch and eSpeak 7.90%, eight readers 3.61% | Room dependent |
 | Worker recovery <500 ms | [Foreground](BROWSERS.md#bounded-replay-on-worker-failure) 278–366 ms, 806–921 ms with UI stalls | Foreground only |
 | p95 below 3 ms for a 20 ms hop | [Hybrid hour](../diagnostics/runtime.md) 0.554 ms, 533/180000 ticks over 20 ms, some larger tables above 3 ms under stress | Workload dependent |

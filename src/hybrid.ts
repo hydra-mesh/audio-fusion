@@ -60,8 +60,8 @@ function project(k:number,out:Complex,a:Predictor,b:Predictor,target:Moment,othe
   const br=(A*r-R*p)*scale,bi=(I*p-A*s)*scale
   const x=ar*a.x+ai*a.y+br*b.x+bi*b.y
   const y=ar*a.y-ai*a.x+br*b.y-bi*b.x
-  // Bound ill-conditioned estimates by the local cleaned signal.
-  const gain=Math.min(1,Math.sqrt(clean/(x*x+y*y+1e-12)))
+  // Allow 3 dB of spatial recovery above the local cleaned power.
+  const gain=Math.min(1,Math.sqrt(2*clean/(x*x+y*y+1e-12)))
   out.x[k]=gain*x
   out.y[k]=gain*y
 }
