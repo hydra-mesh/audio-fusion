@@ -79,7 +79,7 @@ tones may attenuate with prolonged exposure. This measures recovery,
 not speech recognition.
 
 One ten-second run per build and engine, with startup included. Baseline
-d84f0a6 and the updated driver used the same fixture. Durations start at
+d84f0a6 and 2eaad08 used the same fixture. Durations start at
 termination. Detection ends at the fallback notification and signal ends at
 the first callback above threshold on every returned channel.
 
@@ -92,10 +92,9 @@ the first callback above threshold on every returned channel.
 The old driver exceeded the recovery threshold on all three engines.
 The updated driver passed. Accepted packets can disappear with the worker.
 In-flight buffers are discarded to avoid replay and additional audio retention.
-Allow two seconds for startup. Once delivery begins, the timeout drops to
-500 ms with 100 ms polling. Delayed polls over 200 ms defer detection.
-Sustained page throttling can delay recovery indefinitely. The replacement
-runs DSP on the UI thread, so verify headroom on target devices.
+The 2eaad08 build allowed two seconds for startup and 500 ms thereafter.
+It polled every 100 ms and granted unlimited grace for delays above 200 ms.
+The replacement runs DSP on the UI thread, so verify headroom on target devices.
 
 ### CPU contention
 
@@ -109,9 +108,94 @@ unacknowledged blocks to ten. Either limit can cause gaps. The cause
 of that specific jump was undetermined. Keep the 20 ms timestamp
 check in consumers and flag missing time in the session log.
 
-On the final build (2eaad08), a ten-second repeat of the synthetic
+On build 2eaad08, a ten-second repeat of the synthetic
 stream check delivered 500 callbacks in each engine with zero jumps,
 zero skipped milliseconds and no callbacks after stop. Peak reported
 queues were 15, 16 and 18 respectively. Input counts were 462, 496
 and 500. The drift estimator approached its limit in all three engines.
 A regular output clock does not prove complete capture.
+
+
+### Watchdog under combined failures
+
+Repeat with `node diagnostics/browser-load.mjs 8` on 4ece17a and the
+current build. This shorter replay kills the worker after 3.2 s. The
+configured playout delay is 160 ms plus 20 ms of analysis. A 220 ms
+timeout once started and 50 ms polling leave time to refill. The
+startup allowance stays at two seconds. First signal includes buffering.
+Each engine passed the 94 existing fault checks on the revised driver.
+
+| Engine | Detection ms before → after | First signal ms before → after |
+|---|---:|---:|
+| Chromium 141 | 582 → 247 | 753 → 441 |
+| Firefox 142 | 498 → 203 | 664 → 395 |
+| WebKit 26 | 593 → 261 | 761 → 441 |
+
+One trial per engine and build on Linux, headless Playwright 1.56.1,
+with browser affinity restricted to one logical CPU. Other workloads
+shared the machine. All six trials had one timestamp gap and no rejected
+submissions. The sub-500 ms results on the revised driver describe
+foreground measurements. Higher latency settings, UI stalls, scheduler
+delays or slow devices can exceed the target. A slow worker can trigger
+fallback even if it would otherwise recover.
+
+Run `node diagnostics/browser-recovery.mjs` with the same server.
+Optional arguments are the site URL and engine name. This separate
+test uses two 16 kHz tones and a real worker on a disposable page.
+Hide WebAssembly, shared memory, WebGPU and capture APIs in the page
+and check that capture fails with NotSupportedError. Keep injecting
+frames through the public speech API. Block the UI for eight bursts
+of 30 ms, then 250, 300, 350, 400 and 700 ms with brief yields. The
+healthy worker must resume without a fallback warning. Terminate it
+silently and immediately freeze the UI for 650 ms. Require exactly one
+warning, signal back within two seconds of the kill, 25 simultaneous
+signal blocks afterwards, bounded queues, ordered valid output, and no
+callbacks after stop.
+
+One variant forces watchdog polling to 240 ms while keeping audio
+scheduling unchanged. This isolates a timer effect. On 4ece17a,
+Chromium logged 27 polls in total and never recovered in the observation
+period. Every delayed poll deferred the timeout. The revised watchdog
+permits one extra turn after a delayed poll and requires another valid
+block to renew it. A suspended page still needs to resume executing.
+
+| Engine | Signal ms, normal polling | Signal ms, forced 240 ms polling |
+|---|---:|---:|
+| Chromium | 1032 | 1071 |
+| Firefox | 897 | 1081 |
+| WebKit | 907 | 1075 |
+
+All six runs resumed with the healthy worker after repeated stalls
+without switching prematurely. The times above include the final
+650 ms freeze after termination. Each run then switched once, had at
+least 25 fresh split blocks, observed a queue peak of 5–8, and stopped
+without late callbacks. Six or seven timestamp discontinuities across
+the entire scenario reflect deliberate stalls and failover. Preserve
+those gaps in the session timeline.
+
+### Capture timestamps during a 700 ms UI stall
+
+Run `node diagnostics/capture-stall.mjs` against a built site as above.
+The test uses a real AudioWorklet with an oscillator in place of a physical
+microphone. After at least 50 packets the page blocks for 700 ms. It checks
+capture times, sequence gaps and restored signal for a further 1.5 s.
+
+On 4ece17a each engine delivered one backwards time step. Chromium,
+Firefox and WebKit delivered 4, 4 and 47 packets respectively more than
+20 ms in the future. A first fix using render time alone still failed
+when WebKit caught up in bursts. The final estimator also checks for a
+sustained clock jump. Across two trials per engine it emitted zero
+backwards or future timestamps, with no error callbacks. Each trial
+still lost 27–29 packets because the worklet owns eight buffers.
+The regression in tests/capture-clock.test.js covers queued messages,
+bursty device catch-up, actual clock suspension and clock corruption.
+
+A separate overloaded ten-second stream probe with concurrent decoding
+and endurance work missed 254 ms in Chromium and 60 ms in Firefox. WebKit
+lost 20 ms during another concurrent browser run. The strict zero-gap
+check failed on those runs. Output callbacks can be skipped under pressure
+even with corrected capture timestamps.
+
+The final isolated ten-second repeat passed in all three engines with
+zero jumps, no capture resets and 500, 503 and 500 callbacks respectively.
+That does not invalidate failures under concurrent stress.

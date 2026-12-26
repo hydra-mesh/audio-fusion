@@ -6,12 +6,14 @@ Combine timestamped microphone streams from independent devices into 16 kHz mono
 
 [Open the benchmark and room demo](https://hydra-mesh.github.io/audio-fusion/) · [Words retained per speaker](docs/OVERLAP.md) · [Browser comparisons](docs/CANDIDATES.md) · [Review and two-laptop test](docs/REVIEW.md)
 
+[Hydra readiness and field checklist](docs/READINESS.md) · [Dutch and Flemish results](research/dutch/README.md) · [Virtual game tables](research/party/README.md)
+
 ## Install
 
 Use Git and npm. The pinned revision ships JS and TypeScript declarations. No native build or registry release is required.
 
 ```sh
-npm install git+https://github.com/hydra-mesh/audio-fusion.git#2eaad085ac1dddd1279476d71d6e7c47c8bc1d7c
+npm install git+https://github.com/hydra-mesh/audio-fusion.git#d36d26ffcb6b7dec4d2922469ce123c49d14b827
 ```
 
 ## Feed PCM in JavaScript or TypeScript

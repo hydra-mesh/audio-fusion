@@ -93,9 +93,11 @@ See the [simulation protocol and measurements](../research/table/README.md).
   construction fails, a worker error occurs, a malformed output arrives
   or output stops, it reports the transition through onError and switches
   to the CPU mixer on the main thread. The watchdog allows two seconds
-  for startup and 500 ms after delivery begins. It polls every 100 ms
-  and skips delayed polls over 200 ms to let queued messages through.
-  A blocked UI or throttled background tab can delay recovery indefinitely.
+  for startup and 220 ms after delivery begins. It polls every 50 ms.
+  If a poll is more than 125 ms after the previous one, the watchdog
+  can grant one extra turn for queued blocks. Only another valid block
+  rearms this grace period. A frozen page cannot run the fallback.
+  See [browser timings and limitations](BROWSERS.md#watchdog-under-combined-failures).
   Frames in the failed worker can be lost. Send new
   packets normally and expect possible gaps and a fresh analysis window.
   The driver stays on the main thread until stopped.
