@@ -26,6 +26,10 @@ jobs:
           node-version: 24
       - run: npm ci && npm ci --prefix demo
       - run: npm run site && git diff --exit-code dist && npm test
+      - name: Replay pinned Dutch and English detector fixtures
+        run: |
+          node research/detector/check.mjs > "$RUNNER_TEMP/counts.txt"
+          diff -u research/detector/counts.txt "$RUNNER_TEMP/counts.txt"
       - run: sh diagnostics/consumer.sh --pack
       - run: node diagnostics/long.mjs 20
       - run: node diagnostics/speech-long.mjs 20

@@ -1,6 +1,7 @@
 import { createAudioFusion } from '../dist/index.js'
 import assert from 'node:assert/strict'
 import { cpus } from 'node:os'
+import { loadDataset } from '@hydra-mesh/benchmark-data'
 
 const seconds = Number(process.argv[2] ?? 14400)
 assert.ok(Number.isInteger(seconds) && seconds > 10, 'Expected whole seconds above 10')
@@ -12,14 +13,17 @@ function triangle(sample, period) {
   return Math.abs((sample % period) / period - .5) - .25
 }
 
-/** Precompute one cycle of 320-sample packets for a constant clock skew in ppm. */
-function source(id, ppm, period) {
-  const packets = Array.from({ length: period / 64 }, (_, seq) =>
-    Float32Array.from({ length: 320 }, (_, i) => triangle(seq * 320 + i, period)))
-  return { id, ppm, period, packets, seq: 0, step: 20 * (1 + ppm / 1e6) }
-}
-
-const sources = [source('a', -100, 256), source('b', 100, 512)]
+// Keep the analytic oracle above independent from the checked-in WAV inputs.
+const { cases: [cycles], manifestSha256 } = await loadDataset('clock-pair', { version: '1.0.0', offline: true })
+const sources = cycles.tracks.map(({ sampleRateHz, pcm }, i) => {
+  assert.equal(sampleRateHz, 16000)
+  assert.equal(pcm.length, 2560)
+  const ppm = cycles.metadata.ppm[i]
+  const packets = Array.from({ length: 8 }, (_, j) => pcm.subarray(j * 320, j * 320 + 320))
+  return { id: ['a','b'][i], ppm, period: [256,512][i], packets, seq: 0, step: 20 * (1 + ppm / 1e6) }
+})
+assert.equal(sources.length, 2)
+assert.deepEqual(sources.map(s => s.ppm), [-100, 100])
 const mixer = createAudioFusion()
 for (const { id } of sources) mixer.addSource(id, 16000)
 let peakQueue = 0, peakError = 0
@@ -52,7 +56,7 @@ const wallSeconds = (performance.now() - started) / 1000
 durations.sort()
 const stats = mixer.getStats()
 console.log({
-  node: process.version, cpu: cpus()[0]?.model, seconds, wallSeconds,
+  manifestSha256, node: process.version, cpu: cpus()[0]?.model, seconds, wallSeconds,
   p95Ms: durations[Math.ceil(durations.length * .95) - 1], peakQueue, peakError, stats
 })
 assert.ok(peakQueue <= 12)

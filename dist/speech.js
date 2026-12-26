@@ -1,3 +1,4 @@
+import { Hybrid } from './hybrid.js';
 const hop = 320, size = 1024, bins = size / 2 + 1;
 const vector = (n) => new Float64Array(n);
 const window = vector(2 * hop).map((_, i) => Math.sin(Math.PI * (i + .5) / (2 * hop)));
@@ -47,6 +48,7 @@ class Spectrum {
     power = vector(bins);
     floor = vector(bins);
     tail = vector(bins);
+    level = 1;
     age = 0;
     energy = 0;
     voiced = false;
@@ -62,8 +64,13 @@ class Spectrum {
             this.previous = { x: vector(bins), y: vector(bins), power: vector(bins) };
         }
     }
+    /** Learn relative microphone sensitivity only from shared voiced arrivals. */
+    calibrate() {
+        const rms = Math.sqrt(this.energy / 240);
+        this.level += .025 * (rms - this.level);
+    }
     /** Use the previous and current packets to analyze one 40 ms window. */
-    update(input, strength) {
+    update(input, strength, boost) {
         const { samples, x, y, power, floor, tail } = this;
         if (this.previous) {
             this.previous.x.set(x.subarray(0, bins));
@@ -71,8 +78,12 @@ class Spectrum {
             this.previous.power.set(power);
         }
         samples.copyWithin(0, hop);
-        if (input.gain)
+        if (input.gain) {
             samples.set(input.block, hop);
+            if (boost !== 1)
+                for (let i = hop; i < 2 * hop; i++)
+                    samples[i] *= boost;
+        }
         else
             samples.fill(0, hop);
         y.fill(0);
@@ -255,16 +266,18 @@ class Focus extends Synthesis {
 export function speechSettings(options) {
     if (!options || typeof options !== 'object' || Array.isArray(options))
         throw new TypeError('Expected speech options');
-    const { output = 'mixed', latencyMs = 160, suppression = .8, dominance = 3 } = options;
+    const { output = 'mixed', separation = 'mask', latencyMs = 160, suppression = .8, dominance = 3 } = options;
     if (output !== 'mixed' && output !== 'separated')
         throw new RangeError('output');
+    if (separation !== 'mask' && !(separation === 'hybrid' && output === 'separated'))
+        throw new RangeError('separation');
     if (!Number.isFinite(suppression) || suppression < 0 || suppression > 1)
         throw new RangeError('suppression');
     if (!Number.isFinite(dominance) || dominance < 1 || dominance > 16)
         throw new RangeError('dominance');
     if (!Number.isFinite(latencyMs) || latencyMs < 0 || latencyMs > 2000)
         throw new RangeError('latencyMs');
-    return { output, latencyMs, suppression, dominance };
+    return { output, separation, latencyMs, suppression, dominance };
 }
 /** Own only the current source epochs, overlap decision and reconstruction history. */
 export class SpeechProcessor {
@@ -272,8 +285,10 @@ export class SpeechProcessor {
     spectra = new Map();
     mixed = new Synthesis();
     split = new Map();
+    hybrid;
     pair;
     hang = 0;
+    envelope = 0;
     talking = 0;
     last = -Infinity;
     constructor(options) {
@@ -285,11 +300,14 @@ export class SpeechProcessor {
             this.spectra.clear();
         else if (!this.spectra.delete(id))
             return;
-        if (!this.spectra.size)
+        if (!this.spectra.size) {
             this.talking = 0;
+            this.envelope = 0;
+        }
         if (!this.pair || id === undefined || this.pair.some(s => s.id === id)) {
             this.pair = undefined;
             this.hang = 0;
+            this.hybrid = undefined;
             this.split.clear();
         }
         // Rebuild the pending half-window without samples from the removed epoch.
@@ -307,13 +325,22 @@ export class SpeechProcessor {
                 this.clear(input.id);
         }
         this.last = time;
+        // A common peak envelope raises quiet tables without flattening seat differences.
+        let boost = 1;
+        if (this.options.separation === 'hybrid') {
+            this.envelope *= .99;
+            for (const input of inputs)
+                if (input.gain)
+                    this.envelope = Math.max(this.envelope, input.rms);
+            boost = Math.max(1, Math.min(4, .12 / (this.envelope + 1e-6)));
+        }
         const sources = inputs.map(input => {
             let s = this.spectra.get(input.id);
             if (!s) {
                 s = new Spectrum(input.id, input.resets, this.options.output === 'separated');
                 this.spectra.set(input.id, s);
             }
-            s.update(input, this.options.suppression);
+            s.update(input, this.options.suppression, boost);
             return s;
         }).sort((a, b) => b.energy - a.energy);
         const main = sources[0];
@@ -322,10 +349,15 @@ export class SpeechProcessor {
         else if (this.talking)
             this.talking--;
         let other, best = .29;
+        let shared = false;
         const aligned = sources.map(source => {
             if (source === main)
                 return { source, lag: 0 };
             const { lag, correlation } = match(main, source);
+            if (this.options.separation === 'hybrid' && main.periodic && source.voiced && correlation > .88) {
+                shared = true;
+                source.calibrate();
+            }
             if (this.talking && main.voiced && source.voiced && correlation < .83) {
                 const score = distinct(main, source, this.options.dominance);
                 if (score > best) {
@@ -335,6 +367,8 @@ export class SpeechProcessor {
             }
             return { source, lag: correlation > .62 ? lag : 0 };
         });
+        if (shared)
+            main.calibrate();
         // A held pair cannot carry a solo voice on a different microphone.
         const outsidePair = main && main.energy > 0 && !this.pair?.includes(main);
         if (other) {
@@ -352,23 +386,33 @@ export class SpeechProcessor {
         const base = { time: time - 20, speech: this.talking > 0 || !!this.pair, overlap: !!this.pair };
         if (this.options.output === 'separated' && this.pair) {
             const [a, b] = this.pair;
-            const render = (x, y) => {
+            const focus = (x, y) => {
                 let state = this.split.get(x.id);
                 if (!state || state.partner !== y) {
+                    this.hybrid = undefined;
                     state = new Focus(y);
                     // The first half of this block needs the preceding window's tail.
                     if (x.previous && y.previous)
                         isolate(state, x.previous, y.previous);
                     this.split.set(x.id, state);
                 }
-                return { focus: x.id, pcm: state.separate(x) };
+                return state;
             };
-            const channels = [render(a, b), render(b, a)];
+            const left = focus(a, b), right = focus(b, a);
+            if (this.options.separation === 'hybrid') {
+                this.hybrid ??= new Hybrid(bins);
+                this.hybrid.process(a, b, left, right);
+            }
+            const channels = [
+                { focus: a.id, pcm: this.hybrid ? left.emit() : left.separate(a) },
+                { focus: b.id, pcm: this.hybrid ? right.emit() : right.separate(b) }
+            ];
             for (const id of this.split.keys())
                 if (id !== a.id && id !== b.id)
                     this.split.delete(id);
             return { ...base, channels };
         }
+        this.hybrid = undefined;
         this.split.clear();
         return { ...base, channels: [{ focus: null, pcm }] };
     }

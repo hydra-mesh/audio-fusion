@@ -163,7 +163,10 @@ Other tests ran concurrently. The largest stall exceeded a 20 ms budget.
 See [browser recovery and the CPU contention failure](../docs/BROWSERS.md#speech-worker-failure-and-recovery)
 for wall-clock tests, including 94 fault checks per browser.
 
-## Eight-hour speech and 24-hour clock probes
+See [packet memory and recovery](runtime.md) for the central clock-pair run,
+allocation comparison and hybrid outage test.
+
+## Earlier eight-hour speech and 24-hour clock probes
 
 Run from the root after a build, with Node 24. Both commands use accelerated time.
 

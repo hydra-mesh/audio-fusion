@@ -1,10 +1,39 @@
 import assert from 'node:assert/strict'
+import {setImmediate} from 'node:timers/promises'
 import {createSpeechFusion} from '../dist/index.js'
 
 // Accelerated game night. The second source sometimes resumes without signalling a leave.
 const seconds=Number(process.argv[2]??28800)
 assert.ok(Number.isInteger(seconds)&&seconds>=600)
-const mixer=createSpeechFusion({output:'separated'})
+const separation=process.argv[3]
+// Opt in only in this standalone Node process, never during timing runs.
+// Count explicit Float32Array constructions, including fixture setup.
+let pcmHash, bytes=0, arrays=0
+if(process.env.PROFILE_PACKETS==='1'){
+  const {createHash}=await import('node:crypto')
+  pcmHash=createHash('sha256')
+  globalThis.Float32Array=new Proxy(Float32Array,{
+    construct(target,args,newTarget){
+      const array=Reflect.construct(target,args,newTarget)
+      bytes+=array.byteLength
+      arrays++
+      return array
+    }
+  })
+}
+const mixer=createSpeechFusion({output:'separated',separation})
+// A synchronous accelerated loop can prevent V8 from finishing background
+// ArrayBuffer sweeps. Give it two turns outside measured audio work.
+async function sampleMemory(minutes){
+  if(global.gc){
+    global.gc()
+    await setImmediate()
+    global.gc()
+    await setImmediate()
+  }
+  const {heapUsed,arrayBuffers,rss}=process.memoryUsage()
+  console.log(JSON.stringify({minutes,heapUsed,arrayBuffers,rss,peak,rejoins,recovered}))
+}
 const periods=[19.998,20.002], rates=[16000,48000], next=[0,0]
 const packets=rates.map((rate,i)=>Array.from({length:4},(_,phase)=>
   Float32Array.from({length:rate/50},(_,j)=>{
@@ -52,6 +81,7 @@ for(let tick=0;tick<costs.length;tick++){
   assert.equal(block.channels.length,block.overlap?2:1)
   splits+=Number(block.overlap)
   for(const {focus,pcm} of block.channels){
+    pcmHash?.update(pcm)
     assert.ok(!absent||focus!=='1')
     assert.ok(pcm instanceof Float32Array && pcm.length===320 && pcm.every(x=>Math.abs(x)<=1))
     if(phase>15170 && phase<15190){noInput++;assert.ok(pcm.every(x=>x===0))}
@@ -68,16 +98,13 @@ for(let tick=0;tick<costs.length;tick++){
     checks++
     assert.ok(block.speech && block.overlap)
   }
-  if((tick+1)%30000===0){
-    global.gc?.()
-    const {heapUsed,arrayBuffers,rss}=process.memoryUsage()
-    console.log(JSON.stringify({minutes:(tick+1)/3000,heapUsed,arrayBuffers,rss,peak,rejoins,recovered}))
-  }
+  if((tick+1)%3000===0)await sampleMemory((tick+1)/3000)
 }
 assert.ok(peak<=12 && recovered===rejoins && noInput>0 && checks>0)
 mixer.stop()
 assert.deepEqual(mixer.getStats(),[])
 const wall=(performance.now()-start)/1000
 costs.sort()
-console.log(JSON.stringify({seconds,wall,splits,late,loss,rejoins,recovered,maxReturn,peak,checks,noInput,
+console.log(JSON.stringify({seconds,separation,wall,splits,late,loss,rejoins,recovered,maxReturn,peak,checks,noInput,
  p95:costs[Math.ceil(.95*costs.length)-1],max:costs.at(-1),over20:costs.reduce((n,x)=>n+(x>20),0)}))
+if(pcmHash)console.log(JSON.stringify({bytes,arrays,sha256:pcmHash.digest('hex')}))

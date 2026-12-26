@@ -109,7 +109,7 @@ async function faults() {
     }
     const warnings=[],times=[]
     let heard=false
-    const engine=createLiveSpeechFusion({output:'separated',latencyMs:80,onError:e=>warnings.push(e),
+    const engine=createLiveSpeechFusion({output:'separated',separation:'hybrid',latencyMs:80,onError:e=>warnings.push(e),
       onBlock(block){
         times.push(block.time)
         if(block.channels.length===2 && block.channels.every(c=>c.pcm.some(v=>Math.abs(v)>.04)))heard=true

@@ -19,8 +19,7 @@ function settings(options:Options){
 }
 
 /** Take a bounded snapshot before conversion so an overdriven input cannot overflow. */
-function normalize(pcm:Float32Array){
-  const copy=new Float32Array(pcm.length)
+function normalize(pcm:Float32Array,copy=new Float32Array(pcm.length)){
   for(let i=0;i<copy.length;i++){
     const sample=pcm[i]
     if(!Number.isFinite(sample))return
@@ -30,9 +29,9 @@ function normalize(pcm:Float32Array){
 }
 
 // Box integration at a fixed ratio, then interpolate fractional clock offsets.
-function convert(input:Float32Array,rate:number){
-  if(rate===16000) return input
-  const out=new Float32Array(320)
+function convert(input:Float32Array<ArrayBuffer>,rate:number,out:Float32Array<ArrayBuffer>){
+  if(rate===16000)return input
+  out.fill(0)
   const ratio=rate/16000
   for(let i=0;i<320;i++){
     const start=i*ratio, end=start+ratio
@@ -43,7 +42,14 @@ function convert(input:Float32Array,rate:number){
 }
 
 class Source {
-  queue=new Map<number,Float32Array>()
+  queue=new Map<number,Float32Array<ArrayBuffer>>()
+  // Only recycle a private packet after it leaves the interpolation window.
+  private spare?:Float32Array<ArrayBuffer>
+  private scratch?:Float32Array<ArrayBuffer>
+  private release(seq:number){
+    this.spare??=this.queue.get(seq)
+    this.queue.delete(seq)
+  }
   anchor=NaN
   first=0
   latest=-1
@@ -62,9 +68,12 @@ class Source {
   constructor(readonly id:string, readonly rate:number){}
   /** Validate a packet before changing the clock or replacing queued audio. */
   push({seq,time,pcm}:Frame,naive:boolean){
-    if(!Number.isSafeInteger(seq)||seq<0||!validTime(time)||!(pcm instanceof Float32Array)||pcm.length!==this.rate/50)
+    if(!Number.isSafeInteger(seq)||seq<0||!validTime(time)||
+      !ArrayBuffer.isView(pcm)||!(pcm instanceof Float32Array)||pcm.length!==this.rate/50)
       throw new RangeError('Expected timestamped mono 20 ms PCM')
-    const samples=normalize(pcm)
+    const packet=this.spare??=new Float32Array(320)
+    const input=this.rate===16000?packet:(this.scratch??=new Float32Array(this.rate/50))
+    const samples=normalize(pcm,input)
     if(!samples || (!naive && seq>this.latest && time<this.latestTime-100)){
       this.dropped++
       return
@@ -91,9 +100,10 @@ class Source {
       const oldest=Math.min(...this.queue.keys())
       this.dropped++
       if(seq<oldest)return
-      this.queue.delete(oldest)
+      this.release(oldest)
     }
-    this.queue.set(seq,convert(samples,this.rate))
+    this.queue.set(seq,convert(samples,this.rate,packet))
+    this.spare=undefined
   }
   /** Convert mixer milliseconds to a fractional sample in this source's clock. */
   private position(t:number){
@@ -112,10 +122,9 @@ class Source {
     const base=naive ? this.queue.keys().next().value! : this.first+relative
     if(!naive){
       this.cursor=base
-      for(const k of this.queue.keys()) if(k<base)this.queue.delete(k)
+      for(const k of this.queue.keys()) if(k<base)this.release(k)
     }
     const a=this.queue.get(base), b=this.queue.get(base+1)
-    if(naive)this.queue.delete(base)
     let energy=0, count=0
     const offset=target-relative*320
     for(let i=0;i<320;i++){
@@ -127,6 +136,7 @@ class Source {
       this.block[i]=v
       energy+=v*v
     }
+    if(naive)this.release(base)
     if(count<320)this.missing++
     this.rms=Math.sqrt(energy/320)
     if(!count){this.gain=0;return false}
@@ -147,7 +157,12 @@ function validateSource(id:string,rate:number,exists:boolean){
 
 /** Create an independent mixer with caller-paced 20 ms playout. */
 export function createAudioFusion(options:Options={}){
-  return engine(settings(options),(_sources,pcm)=>pcm)
+  return engine(settings(options),(_sources,live)=>{
+    const out=new Float32Array(320)
+    for(const s of live)for(let i=0;i<320;i++)out[i]+=s.gain*s.block[i]
+    for(let i=0;i<320;i++)out[i]=clamp(out[i],-1,1)
+    return out
+  })
 }
 
 /** Process speech with a 20 ms analysis delay and optional two-channel overlap output. */
@@ -155,12 +170,12 @@ export function createSpeechFusion(options:SpeechOptions={}){
   const config=speechSettings(options)
   const processor=new SpeechProcessor(config)
   return engine(settings({latencyMs:config.latencyMs}),
-    (sources,_pcm,time)=>processor.process(sources,time),(id)=>processor.clear(id))
+    (sources,_live,time)=>processor.process(sources,time),(id)=>processor.clear(id))
 }
 
 /** Share clock recovery and buffering without exposing aligned recordings. */
 function engine<T>({mode,latencyMs}:Required<Options>,
-  render:(sources:Source[],pcm:Float32Array<ArrayBuffer>,time:number)=>T,reset?:(id?:string)=>void){
+  render:(sources:Source[],live:Source[],time:number)=>T,reset?:(id?:string)=>void){
   const sources=new Map<string,Source>()
   let stopped=false,last=-Infinity,requested=-Infinity
   function active(){if(stopped)throw new Error('Stopped')}
@@ -189,17 +204,12 @@ function engine<T>({mode,latencyMs}:Required<Options>,
       // Avoid moving a speech window for small changes in the caller's timer.
       if(reset && Math.abs(time-last-20)<10)time=last+20
       last=time
-      const out=new Float32Array(320)
       const all=[...sources.values()]
       const live=all.filter(s=>s.read(time-latencyMs,mode==='naive'))
       const weight=(s:Source)=>mode==='adaptive'?s.weight:1
       const sum=live.reduce((n,s)=>n+weight(s),0)
-      for(const s of live){
-        s.gain=weight(s)/sum
-        for(let i=0;i<320;i++)out[i]+=s.gain*s.block[i]
-      }
-      for(let i=0;i<320;i++)out[i]=clamp(out[i],-1,1)
-      return render(all,out,time-latencyMs)
+      for(const s of live)s.gain=weight(s)/sum
+      return render(all,live,time-latencyMs)
     },
     /** Snapshot source levels, clocks and queue counters. */
     getStats():Stats[]{return [...sources.values()].map(({id,queue,gain,rms,dropped,missing,driftPpm,resets})=>
@@ -223,12 +233,17 @@ export function createLiveSpeechFusion({onBlock,onStats,onError,...options}:Spee
   const config=speechSettings(options)
   validateCallbacks(onBlock,onStats,onError)
   const rates=new Map<string,number>()
+  // Mirror the playout buffer and at most 400 ms of watchdog delay.
+  const history=new Map<string,Frame[]>()
+  const capacity=Math.ceil(config.latencyMs/20)+22
+  let usingWorker=true
   let endpoint:ReturnType<typeof startWorker>
   let stopped=false,last=-Infinity
 
   function stop(){
     if(stopped)return
     stopped=true
+    history.clear()
     rates.clear()
     endpoint?.stop()
   }
@@ -242,17 +257,26 @@ export function createLiveSpeechFusion({onBlock,onStats,onError,...options}:Spee
     last=block.time
     try{onBlock(block)}catch(e){stop();throw e}
   }
-  /** Keep registrations, discarding unacknowledged packets from the failed worker. */
+  /** Rebuild the pending analysis window from privately copied input. */
   function recover(reason:string){
     if(stopped)return
+    usingWorker=false
     const local=createSpeechFusion(config)
     for(const [id,rate] of rates)local.addSource(id,rate)
-    let tick=Math.max(performance.now(),last+config.latencyMs+40),count=0
+    for(const frames of history.values())for(const frame of frames)local.pushFrame(frame)
+    history.clear()
+    const warm=last+config.latencyMs+20
+    const start=performance.now()
+    const resume=start-warm<=400 && warm<=start
+    let tick=resume?warm+20:Math.max(start,warm+20),count=0
+    if(resume)local.pull(warm)
+    let catchingUp=resume
     const timer=setInterval(()=>{
       try{
         const now=performance.now()
         if(!validTime(now))throw new Error('Invalid browser clock')
-        if(now-tick>200)tick=now
+        if(now-tick>(catchingUp?400:200))tick=now
+        catchingUp=false
         while(!stopped && tick<=now){
           deliver(local.pull(tick))
           tick+=20
@@ -287,10 +311,26 @@ export function createLiveSpeechFusion({onBlock,onStats,onError,...options}:Spee
     },
     /** Forget the source in both the driver and the active engine. */
     removeSource(id:string){
+      history.delete(id)
       if(rates.delete(id))endpoint.removeSource(id)
     },
     /** Submit audio to the active engine, or return false on backpressure or stop. */
-    pushFrame(frame:Frame){return !stopped && endpoint.pushFrame(frame)},
+    pushFrame(frame:Frame){
+      if(stopped)return false
+      if(!usingWorker || !frame)return endpoint.pushFrame(frame)
+      const {id,time,seq,pcm}=frame
+      const rate=rates.get(id)
+      if(!rate || !validTime(time) || !Number.isSafeInteger(seq) || seq<0 ||
+        !ArrayBuffer.isView(pcm) || !(pcm instanceof Float32Array) || pcm.length!==rate/50)
+        return endpoint.pushFrame(frame)
+      const snapshot={id,time,seq,pcm:new Float32Array(pcm)}
+      if(!endpoint.pushFrame(snapshot))return false
+      const frames=history.get(id)??[]
+      if(frames.length===capacity)frames.shift()
+      frames.push(snapshot)
+      history.set(id,frames)
+      return true
+    },
     /** Terminate the active driver and erase registrations. */
     stop
   }

@@ -45,8 +45,8 @@ test('repeated malformed packets and source churn leave both outputs finite',()=
   const draw=n=>Math.floor(((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32)*n)
   const steps=Number(process.env.SPEECH_STEPS??300)
   assert.ok(Number.isSafeInteger(steps)&&steps>0)
-  for(const output of ['mixed','separated']){
-    const mixer=createSpeechFusion({output})
+  for(const [output,separation] of [['mixed'],['separated'],['separated','hybrid']]){
+    const mixer=createSpeechFusion({output,separation})
     const rates=[16000,44100,48000,88200]
     const first=rates.map(()=>0)
     rates.forEach((rate,i)=>mixer.addSource('source'+i,rate))

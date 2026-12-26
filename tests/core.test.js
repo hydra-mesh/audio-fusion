@@ -78,3 +78,43 @@ test('invalid JavaScript options and identifiers fail before allocating a source
   assert.ok(mixer.pull(2020).every(x=>x===0))
   mixer.stop()
 })
+test('private packet reuse never aliases a returned block or a pending neighbour',()=>{
+  for(const mode of ['equal','naive'])for(const rate of [16000,44100,48000,96000]){
+    const mixer=createAudioFusion({mode})
+    mixer.addSource('a',rate)
+    const input=new Float32Array(rate/50)
+    const blocks=[]
+    for(let seq=0;seq<24;seq++){
+      const packet={id:'a',seq,time:20*seq,pcm:input}
+      if(seq%3===2){
+        input.fill(.9)
+        input[input.length-1]=NaN
+        mixer.pushFrame(packet)
+      }
+      input.fill(seq/32)
+      mixer.pushFrame(packet)
+      input.fill(-1)
+      if(seq>=3)blocks.push(mixer.pull(160+20*(seq-3)))
+    }
+    assert.equal(mixer.getStats()[0].dropped,8)
+    for(const [seq,block] of blocks.entries()){
+      assert.ok(block.every(x=>Math.abs(x-seq/32)<1e-6))
+    }
+    mixer.stop()
+  }
+})
+test('a proxy cannot inject a frame while a private packet is being filled',()=>{
+  const mixer=createAudioFusion()
+  mixer.addSource('a',16000)
+  const pcm=new Proxy(frame(0).pcm,{
+    get(target,key){
+      if(key==='0')mixer.pushFrame(frame(1))
+      return target[key]
+    }
+  })
+  assert.throws(()=>mixer.pushFrame({...frame(0),pcm}),RangeError)
+  assert.equal(mixer.getStats()[0].buffered,0)
+  mixer.pushFrame(frame(0))
+  assert.equal(mixer.pull(160)[0],.25)
+  mixer.stop()
+})

@@ -8,6 +8,7 @@ No aligned microphone output is exposed.
 | Option | Default | Meaning |
 |---|---|---|
 | output | mixed | One enhanced channel, or separated for two estimates during overlap |
+| separation | mask | Default crosstalk filter or experimental `hybrid` for `output: 'separated'` only |
 | latencyMs | 160 | Playout buffer from 0 to 2000 ms, plus a fixed 20 ms analysis delay |
 | suppression | 0.8 | 0 to 1, spectral noise and tail attenuation strength. The low cut stays on at 0 |
 | dominance | 3 | 1 to 16, minimum power ratio for a frequency bin to count as evidence for one seat |
@@ -45,7 +46,7 @@ is the base mixer's input share before spectral processing.
    overlap there is only one channel with null focus. In mixed mode the
    overlap flag remains available, and no separated channels are emitted.
 
-### Crosstalk reduction
+### Default crosstalk reduction
 
 When separation begins, each channel reconstructs the pending half-window
 from the preceding noise-reduced spectra using the previous power ratio.
@@ -81,6 +82,35 @@ character names from focus or count the flags as confirmed dialogue.
 
 See the [simulation protocol and measurements](../research/table/README.md).
 
+## Experimental hybrid separation
+
+Use `createSpeechFusion({output:'separated', separation:'hybrid'})`
+or supply the same options to the live driver. This changes preprocessing
+even while the result is a single channel. It has no additional lookahead.
+The [live comparison](../research/live) and [detector check](../research/detector)
+show where the gain helps and where it triggers false splits.
+
+- A shared peak envelope tracks the highest block RMS with a decay of 0.99
+  per hop. The common gain targets 0.12 RMS and stays between 1 and 4.
+  It preserves arrival ratios while making quiet inputs easier to detect.
+- On pitched arrivals with a voiced peer and correlation above 0.88, each
+  participating microphone updates a smoothed level estimate. During a
+  split the square root of the relative level scales the pair reciprocally,
+  limited to 0.5–2. A coherent voice nearer one seat can bias this estimate.
+- For each selected microphone a single complex tap predicts late energy
+  from 40 ms earlier by variance-weighted recursive least squares. The
+  prediction is limited to half the current magnitude. This simplifies
+  the [multichannel prototype](../research/methods) to keep CPU costs low.
+- Squared excess power above the tracked floors supplies spatial masks.
+  Two exponentially smoothed Hermitian covariance matrices feed a Souden
+  MVDR beamformer and a multichannel Wiener filter. The local mask weights
+  the beamformer, its complement weights the Wiener estimate. The cleaned
+  spectrum limits each output magnitude.
+- The additional pair state is 22 × 513 doubles (about 88 KiB). It is
+  discarded on a change of pair, return to mono or clock discontinuity.
+  Level calibration stays with each microphone until removal or reset.
+  No initial silence, device metadata or speaker labels are required.
+
 ## Recovery
 
 - Pace pulls every 20 ms. In speech mode a call less than 10 ms away from
@@ -98,8 +128,14 @@ See the [simulation protocol and measurements](../research/table/README.md).
   can grant one extra turn for queued blocks. Only another valid block
   rearms this grace period. A frozen page cannot run the fallback.
   See [browser timings and limitations](BROWSERS.md#watchdog-under-combined-failures).
-  Frames in the failed worker can be lost. Send new
-  packets normally and expect possible gaps and a fresh analysis window.
+  During worker operation the main thread keeps a private volatile copy of
+  up to `ceil(latencyMs / 20) + 22` recent packets per input (30 at default
+  latency, 115,200 PCM bytes at 48 kHz). Removal and stop release them.
+  On failure the CPU driver replays recent input to rebuild the analysis
+  window. It can catch up to 400 ms in a burst, without re-emitting a
+  previous timestamp. Longer stalls can skip time. Missing input, clock
+  drift and reset filter state can still affect samples across the switch.
+  Continue sending fresh packets normally.
   The driver stays on the main thread until stopped.
 - Input shape errors in the worker are reported asynchronously. Local
   fallback reports rejected submissions immediately and returns false.

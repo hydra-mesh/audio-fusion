@@ -1,0 +1,17 @@
+case	mode	active	speech_hit	simultaneous	overlap_hit	pair_hit	single	false_overlap	other_pair
+nl2	mixed	373	373	194	193	-	179	57	-
+nl2	split	373	373	194	193	193	179	57	0
+nl2	gain	373	373	194	193	193	179	57	0
+nl2	hybrid	373	373	194	193	193	179	57	0
+nl3	mixed	335	243	136	0	-	199	0	-
+nl3	split	335	243	136	0	0	199	0	0
+nl3	gain	335	321	136	121	119	199	30	2
+nl3	hybrid	335	321	136	121	119	199	30	2
+en2	mixed	469	467	247	241	-	222	82	-
+en2	split	469	467	247	241	241	222	82	0
+en2	gain	469	467	247	241	241	222	82	0
+en2	hybrid	469	467	247	241	241	222	82	0
+en3	mixed	361	307	154	31	-	207	25	-
+en3	split	361	307	154	31	31	207	25	0
+en3	gain	361	327	154	128	128	207	49	1
+en3	hybrid	361	327	154	128	128	207	49	1

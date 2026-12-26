@@ -11,6 +11,7 @@ export type SpeechBlock = {
 };
 export type SpeechOptions = {
     output?: 'mixed' | 'separated';
+    separation?: 'mask' | 'hybrid';
     latencyMs?: number;
     suppression?: number;
     dominance?: number;
@@ -20,10 +21,12 @@ type Input = {
     block: Float32Array;
     gain: number;
     resets: number;
+    rms: number;
 };
 /** Resolve defaults once, before allocating a worker or signal state. */
 export declare function speechSettings(options: SpeechOptions): {
     output: "mixed" | "separated";
+    separation: "hybrid" | "mask";
     latencyMs: number;
     suppression: number;
     dominance: number;
@@ -34,8 +37,10 @@ export declare class SpeechProcessor {
     private spectra;
     private mixed;
     private split;
+    private hybrid?;
     private pair?;
     private hang;
+    private envelope;
     private talking;
     private last;
     constructor(options: Required<SpeechOptions>);

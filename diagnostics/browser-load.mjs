@@ -2,7 +2,7 @@ import { chromium, firefox, webkit } from 'playwright'
 import assert from 'node:assert/strict'
 
 /** Terminate a real worker during simultaneous speech and keep sending through the same handle. */
-async function exercise(seconds) {
+async function exercise({seconds,separation}) {
   const {createLiveSpeechFusion} = await import('./dist/index.js')
   const NativeWorker = window.Worker
   let worker
@@ -22,7 +22,7 @@ async function exercise(seconds) {
   let phase = normal, last, killed, recovered, firstSignal, rejected = 0, invalid = 0
   const start = performance.now()
   const engine = createLiveSpeechFusion({
-    output:'separated',
+    output:'separated',separation,
     onError(message) {
       errors.push(message)
       phase = fallback
@@ -76,7 +76,7 @@ for (const type of [chromium, firefox, webkit]) {
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
     await page.goto(process.argv[3] ?? 'http://127.0.0.1:3081/')
-    const report = await page.evaluate(exercise, seconds)
+    const report = await page.evaluate(exercise, {seconds,separation:process.argv[4] ?? 'mask'})
     console.log(type.name(), browser.version(), JSON.stringify(report))
     assert.deepEqual(errors, [])
     assert.equal(report.invalid + report.stale, 0)
@@ -84,7 +84,7 @@ for (const type of [chromium, firefox, webkit]) {
     assert.match(report.errors[0], /main thread.*stopped delivering/)
     assert.ok(report.signalMs > report.detectMs && report.signalMs < 1500)
     assert.equal(report.normal.gaps, 0)
-    assert.equal(report.fallback.gaps, 1)
+    assert.equal(report.fallback.gaps, 0)
     for (const phase of [report.normal, report.fallback]) {
       assert.ok(phase.splits > 25 && phase.peak > 0 && phase.peak <= 128)
     }

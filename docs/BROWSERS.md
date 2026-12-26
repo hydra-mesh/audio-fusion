@@ -119,7 +119,7 @@ A regular output clock does not prove complete capture.
 ### Watchdog under combined failures
 
 Repeat with `node diagnostics/browser-load.mjs 8` on 4ece17a and the
-current build. This shorter replay kills the worker after 3.2 s. The
+6daa4dc. This shorter replay kills the worker after 3.2 s. The
 configured playout delay is 160 ms plus 20 ms of analysis. A 220 ms
 timeout once started and 50 ms polling leave time to refill. The
 startup allowance stays at two seconds. First signal includes buffering.
@@ -199,3 +199,33 @@ even with corrected capture timestamps.
 The final isolated ten-second repeat passed in all three engines with
 zero jumps, no capture resets and 500, 503 and 500 callbacks respectively.
 That does not invalidate failures under concurrent stress.
+
+## Bounded replay on worker failure
+
+Run `node diagnostics/browser-load.mjs 10 http://127.0.0.1:3081/ hybrid`
+against a built site. Four microphones send simultaneous tones. Terminate
+the worker after four seconds and keep feeding the same handle. The first
+eight-second trial of the new filter with the old fallback recorded one
+timestamp gap each in Chromium and Firefox, two in WebKit. First audible
+signal returned after 466, 420 and 546 ms respectively. The WebKit gap
+assertion failed. The revised driver mirrors a bounded input window and
+[rebuilds the pending hop](SPEECH.md#recovery). The test now requires
+zero timestamp gaps in both phases.
+
+| Linux headless | Detect ms | Signal ms | Timestamp gaps | Rejected inputs | Peak queued |
+|---|---:|---:|---:|---:|---:|
+| Chromium 141 | 265 | 278 | 0 | 0 | 8 |
+| Firefox 142 | 304 | 341 | 0 | 0 | 8 |
+| WebKit 26 | 329 | 366 | 0 | 0 | 8 |
+
+An intermediate eight-second replay also passed in all three engines
+(419, 298, 242 ms). Each final engine passed 94 checks in
+`node diagnostics/faults.mjs`, including hybrid fallback without acceleration.
+A timestamp can be continuous despite a late callback or altered PCM.
+
+In `node diagnostics/browser-recovery.mjs` the UI itself also stops.
+All six combinations of engine and polling cadence recovered, with six
+timestamp gaps each and first signal at 806–921 ms. No invalid output,
+premature fallback or late callbacks after stop occurred in these runs.
+These stalls exceed the replay window. Real background tabs can suspend
+much longer. No physical device or mobile OS was tested.

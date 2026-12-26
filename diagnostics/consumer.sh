@@ -22,7 +22,7 @@ mixer.addSource('test',16000)
 mixer.pushFrame({id:'test',seq:0,time:0,pcm:new Float32Array(320).fill(.25)})
 if(mixer.pull(160)[319]!==.25||!capture||!createLiveFusion) throw Error('import failed')
 mixer.stop()
-const speech=createSpeechFusion({output:'separated'})
+const speech=createSpeechFusion({output:'separated',separation:'hybrid'})
 const block=speech.pull(180)
 if(!createLiveSpeechFusion || block.channels.length!==1 || block.time!==0 ||
   block.channels[0].pcm.length!==320) throw Error('speech import failed')
