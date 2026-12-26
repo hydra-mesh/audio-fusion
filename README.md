@@ -11,7 +11,7 @@ Combine timestamped microphone streams from independent devices into 16 kHz mono
 Use Git and npm. The pinned revision ships JS and TypeScript declarations. No native build or registry release is required.
 
 ```sh
-npm install git+https://github.com/hydra-mesh/audio-fusion.git#d724919239b4f43432a9c5245f6924f1cb0ea1de
+npm install git+https://github.com/hydra-mesh/audio-fusion.git#15bb00341b40034590d8c86c8235a49f6dbdbbcc
 ```
 
 ## Feed PCM in JavaScript or TypeScript
@@ -67,7 +67,7 @@ similar microphone placements may yield only one stream. Keep consuming
 audio across detection changes, as speech flags can miss quiet sounds.
 
 For live delivery use `createLiveSpeechFusion({output:'mixed', onBlock, onError})`.
-It accepts the same methods as the original worker. Transports such as
+It accepts the same methods as the original worker. If the worker fails, the speech driver reports the failure and continues on the main thread. In-flight audio can be lost. Transports such as
 peer-network supply frames and map clocks outside the library. No network
 connection or transcription model is started. See the [signal path and
 limits](docs/SPEECH.md) and [table tests](research/table/README.md).
