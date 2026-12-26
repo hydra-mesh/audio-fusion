@@ -37,3 +37,81 @@ The **stream** check rejects a simulated denial, aborts a pending request, waits
 | WebKit 26.0 | 250 / 250 / 234 | 18 | 14 / 0 / 0 |
 
 The worker starts before capture finishes setup. Missing counts include startup and partial blocks. Stats arrive about twice a second and can miss transient peaks. A continuous callback clock can carry silence. WebKit's final period estimate approached −1000 ppm, the estimator limit. This short synthetic check cannot separate device drift from scheduling jitter or establish long-session reliability. See the [clock and endurance checks](../diagnostics/README.md) for controlled drift.
+
+## Speech worker failure and recovery
+
+With the server running, use `node diagnostics/faults.mjs` for failure injection and
+`node diagnostics/browser-load.mjs 10` for a real worker shutdown. An optional URL
+follows the duration in the load command. It runs each browser sequentially and
+prints one JSON report per engine. Keep the page in the foreground.
+
+**Failure injection.** All 94 checks passed in each engine, including corrupt worker outputs.
+Before validation, Chromium delivered out-of-range PCM from the basic worker,
+a null stats row, a sparse speech channel list and reversed focus IDs.
+The speech worker also kept running after reporting a queue of 129.
+Both drivers now check normalized finite audio and complete stats snapshots
+before invoking callbacks. Speech blocks require ordered, distinct focus
+IDs for a split and strictly increasing timestamps. Pending results may
+still mention a recently removed microphone because messages cross threads.
+The basic driver stops on malformed output. The speech driver switches
+to local processing.
+
+At d84f0a6 Chromium accepted a simulated worker block
+timestamped 10¹² ms, which could postpone fallback until that clock time.
+An exception while acknowledging output also terminated delivery without
+switching drivers. The speech driver now rejects timestamps more than
+100 ms ahead of the page clock and treats a failed acknowledgement as a
+transport failure. Both probes require one warning, worker termination,
+fresh separated signal without re-registering sources, and no callbacks
+after stop. A separate 700 ms UI stall exercises a real worker. The watchdog
+allows queued messages to run when the page resumes. Ordered delivery must
+resume without switching drivers. Audio can still be lost during the stall.
+
+**Real worker shutdown.** Four sources at 48, 44.1, 16 and 16 kHz send
+20 ms packets with different mixtures of 300 and 700 Hz tones. After four
+seconds, terminate the browser's worker directly without an error event.
+Continue streaming for six seconds on the same handle. Require one fallback
+warning, exactly one output timestamp gap, signal back within 1.5 s, and
+more than 25 two-channel signal blocks in each phase. Check finite 320-sample
+buffers within ±1, queues of at most 128 blocks and no callbacks for 250 ms
+after stop. A channel counts as signal if its peak exceeds 0.03. Stationary
+tones may attenuate with prolonged exposure. This measures recovery,
+not speech recognition.
+
+One ten-second run per build and engine, with startup included. Baseline
+d84f0a6 and the updated driver used the same fixture. Durations start at
+termination. Detection ends at the fallback notification and signal ends at
+the first callback above threshold on every returned channel.
+
+| Browser | Detection ms before → after | Signal ms before → after | Rejected packets before → after | Peak reported queue after |
+|---|---:|---:|---:|---:|
+| Chromium 141 | 2233 → 582 | 2399 → 751 | 320 → 0 | 8 |
+| Firefox 142 | 1985 → 497 | 2156 → 660 | 272 → 0 | 9 |
+| WebKit 26 | 2237 → 520 | 2399 → 665 | 320 → 0 | 8 |
+
+The old driver exceeded the recovery threshold on all three engines.
+The updated driver passed. Accepted packets can disappear with the worker.
+In-flight buffers are discarded to avoid replay and additional audio retention.
+Allow two seconds for startup. Once delivery begins, the timeout drops to
+500 ms with 100 ms polling. Delayed polls over 200 ms defer detection.
+Sustained page throttling can delay recovery indefinitely. The replacement
+runs DSP on the UI thread, so verify headroom on target devices.
+
+### CPU contention
+
+One five-second Chromium run of `diagnostics/stream.mjs` failed the
+zero-gap check while the machine was also decoding speech and running
+CPU stress tests. Capture delivered 212 packets and the original mixer
+delivered 246 callbacks, with one timestamp jump and two input resets.
+The original probe counted jumps only. It now also reports skipped
+milliseconds. The worker catches up for up to 200 ms and limits
+unacknowledged blocks to ten. Either limit can cause gaps. The cause
+of that specific jump was undetermined. Keep the 20 ms timestamp
+check in consumers and flag missing time in the session log.
+
+On the final build (2eaad08), a ten-second repeat of the synthetic
+stream check delivered 500 callbacks in each engine with zero jumps,
+zero skipped milliseconds and no callbacks after stop. Peak reported
+queues were 15, 16 and 18 respectively. Input counts were 462, 496
+and 500. The drift estimator approached its limit in all three engines.
+A regular output clock does not prove complete capture.

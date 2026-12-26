@@ -37,13 +37,38 @@ is the base mixer's input share before spectral processing.
    A host must still map capture clocks into common milliseconds.
 4. During speech, two energetic inputs with correlation below 0.83 and
    enough distinct dominant bins can trigger overlap. The strongest input
-   and its best contrasting partner supply complementary power masks.
-   Each mask filters its own complex spectrum. Sine-window overlap-add
-   reconstructs the signals. The pair can persist for 17 hops (340 ms)
-   after evidence ceases to bridge short pauses.
+   and its best contrasting partner supply the two estimates. A pair
+   persists up to 17 hops (340 ms) to bridge pauses. A stronger active
+   microphone outside the pair can end that hold immediately.
+   Sine-window overlap-add reconstructs the signals.
 5. The pair is ordered by microphone ID. Membership can change. Outside
    overlap there is only one channel with null focus. In mixed mode the
    overlap flag remains available, and no separated channels are emitted.
+
+### Crosstalk reduction
+
+When separation begins, each channel reconstructs the pending half-window
+from the preceding noise-reduced spectra using the previous power ratio.
+This keeps a continuing voice audible at the boundary. From then on, for
+each frequency and each direction, let A be the local complex input and B
+the other seat, before suppression. With p and q their respective powers,
+the local share is p/(p+q). A weighted least-squares filter estimates the
+complex transfer from B into A. Smooth both A times conjugate B and q with
+a decay factor of 0.94 per hop and new evidence weighted by the squared
+positive part of one minus twice the local share. Only B-dominated bins
+train this direction. Divide the accumulated cross term by accumulated
+reference power plus 0.002, limiting transfer magnitude to 0.5. Subtract
+the predicted leakage, apply A's original noise gain and multiply by the
+square root of the local power share after noise attenuation.
+Small denominator floors protect silence.
+
+Each new pair starts with fresh filter history, including after device
+replacement and timeline jumps. Separated processing adds five 513-bin
+Float64 arrays per microphone and three per active direction. There is
+no added lookahead. This estimate relies on local level differences.
+Movement, aggressive device gain control or a shared sound can mislead
+it. See the [paired comparison](../research/spatial/README.md) for
+improvements and regressions with different decoders and rooms.
 
 The implementation needs no GPU, WASM, model download or shared memory.
 Analysis scales linearly with microphone count by comparing candidates to
@@ -66,10 +91,12 @@ See the [simulation protocol and measurements](../research/table/README.md).
   Removing the final source discards its audio.
 - The speech worker driver retains IDs and rates for recovery. If worker
   construction fails, a worker error occurs, a malformed output arrives
-  or no output arrives for over two seconds, it reports the transition
-  through onError and switches to the CPU mixer on the main thread.
-  The watchdog checks every 250 ms. A blocked UI or background tab can
-  delay recovery. Frames in the failed worker can be lost. Send new
+  or output stops, it reports the transition through onError and switches
+  to the CPU mixer on the main thread. The watchdog allows two seconds
+  for startup and 500 ms after delivery begins. It polls every 100 ms
+  and skips delayed polls over 200 ms to let queued messages through.
+  A blocked UI or throttled background tab can delay recovery indefinitely.
+  Frames in the failed worker can be lost. Send new
   packets normally and expect possible gaps and a fresh analysis window.
   The driver stays on the main thread until stopped.
 - Input shape errors in the worker are reported asynchronously. Local
@@ -80,3 +107,16 @@ See the [simulation protocol and measurements](../research/table/README.md).
   still requires module worker support.
 - Microphone permission and a working Web Audio clock are still required
   for capture. No device is reopened without a new capture request.
+
+## Routing to one transcription worker
+
+Keep one timeline. Enqueue a combined block once when focus is null.
+During a split, queue both estimates with the same timestamp and their
+microphone IDs. Preserve the time of each chunk if recognition runs
+sequentially. Do not concatenate voices or infer that a null block belongs
+to the first microphone. Reject entirely silent recognition jobs. A
+[control with six new readers](../research/validation/README.md) produced
+“you” from digital silence. Keep adjacent audio for context and check
+the actual transcript around pair changes for duplicates and omissions.
+Log timestamp jumps as missing audio. An application can still miss a
+quiet remark when no second estimate opens.

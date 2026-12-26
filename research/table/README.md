@@ -1,5 +1,10 @@
 # Two-seat audio quality experiment
 
+These are historical measurements from the build at `d84f0a6`.
+The [current separation study](../spatial/README.md) includes the
+updated live path, the same references and additional comparators.
+For current SI-SDR and detector counts see [table-signal.txt](../spatial/table-signal.txt).
+
 The [speech processor](../../docs/SPEECH.md) is experimental. It improved
 the signal scores here, but the quiet synthetic D&D line remained entirely
 missing from the transcript. The software runs without a speech model.
@@ -99,6 +104,7 @@ python research/table/check.py "$corpus" --sweep
 python research/table/check.py "$corpus" --controls --decode "$work/build/bin/whisper-cli" "$work/tiny.bin"
 ```
 
-Omit both optional flags for signal scores alone. Both microphones and
+Run these commands at d84f0a6 to reproduce the historical rows. Running
+them at HEAD measures the current filters. Omit both optional flags for signal scores alone. Both microphones and
 all outputs use the same English decoder with two CPU threads, greedy
 single candidate, temperature zero, no timestamps or fallback.

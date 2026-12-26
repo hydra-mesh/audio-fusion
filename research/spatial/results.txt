@@ -1,0 +1,49 @@
+1-old-A | 5.05 | i turn the earth by of | i turn off the earth by away of past time.
+1-old-B | 1.71 | did not talk | you wait until i did not talk.
+1-warm-A | 5.05 | i turn the earth by of | i turn off the earth by away of past time.
+1-warm-B | 1.73 | did not talk | you wait until i did not talk.
+1-new-A | 5.0 | i turn the earth by of | i turn off the earth by away of past time.
+1-new-B | 1.71 | and did not talk | the way phil and did not talk.
+1-pre-A | -24.95 | i turn up the earth by of | i turn up the earth by away of that time.
+1-pre-B | -18.65 | talk | please go into the next talk.
+1-post-A | -24.05 | i turn up the earth by of | i turn up the earth by away of past time.
+1-post-B | -12.58 | did not talk | you wait until i did not talk.
+1-mvdr-A | 4.93 | i turn up the earth by way of | i turn up the earth by a way of past time.
+1-mvdr-B | 1.2 | and did not talk | laced bill and did not talk.
+1-recursive-A | 4.86 | i turn up the earth by way of | i turn up the earth by a way of past time.
+1-recursive-B | 0.66 | not | glazed gel ended not top.
+3-old-A | 5.68 | dragons ancient tower | 3 dragons got ancient tower
+3-old-B | 0.84 | - | you can't might feel the naga.
+3-warm-A | 6.12 | dragons ancient tower | 3 dragons, dark, ancient tower.
+3-warm-B | 0.8 | check my | check my deal, but not good.
+3-new-A | 6.09 | dragons ancient tower | 3 dragons, dark, ancient tower.
+3-new-B | 0.81 | check my | check my deal, but not good.
+3-pre-A | -32.24 | ancient tower | free dragon dark ancient tower.
+3-pre-B | -27.69 | - | he can't make it a little bit harder.
+3-post-A | -29.68 | the ancient tower | please welcome to god of the ancient tower.
+3-post-B | -30.67 | my | he kept my deal but i did.
+3-mvdr-A | 5.95 | dragons tower | 3 dragons got a lign gente tower.
+3-mvdr-B | -0.0 | please check my | please check my tail but not good.
+3-recursive-A | 5.86 | dragons tower | 3 dragons got a lign gente tower.
+3-recursive-B | 0.13 | please check my | please check my tail but not good.
+4-old-A | -0.24 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+4-old-B | -3.04 | illustration long pepper | illustration, long pepper.
+4-warm-A | -0.23 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+4-warm-B | -3.04 | illustration long pepper | illustration, long pepper.
+4-new-A | -0.2 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+4-new-B | -3.04 | illustration long pepper | illustration, long pepper.
+4-pre-A | -38.55 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+4-pre-B | -17.14 | long pepper | it was facing long pepper.
+4-post-A | -37.56 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+4-post-B | -17.9 | illustration long pepper | illustration, long pepper.
+4-mvdr-A | -0.27 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+4-mvdr-B | -3.57 | illustration long pepper | illustration long pepper.
+4-recursive-A | -0.36 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+4-recursive-B | -3.69 | illustration long pepper | illustration, long pepper.
+old 23/29 (3.50 dB, 6 unmatched) 6/15 (-0.16 dB, 11 unmatched)
+warm 23/29 (3.65 dB, 6 unmatched) 8/15 (-0.17 dB, 8 unmatched)
+new 23/29 (3.63 dB, 6 unmatched) 9/15 (-0.17 dB, 7 unmatched)
+pre 23/29 (-31.91 dB, 6 unmatched) 3/15 (-21.16 dB, 17 unmatched)
+post 24/29 (-30.43 dB, 8 unmatched) 7/15 (-20.38 dB, 10 unmatched)
+mvdr 24/29 (3.54 dB, 8 unmatched) 10/15 (-0.79 dB, 6 unmatched)
+recursive 24/29 (3.45 dB, 8 unmatched) 7/15 (-0.97 dB, 8 unmatched)

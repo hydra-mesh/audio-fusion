@@ -145,3 +145,20 @@ error, simulates a corrupt output and stalls a worker. For each failure
 the public speech driver must notify once, process two fresh tones into
 simultaneous channels and release its timer on stop. Both normal and
 fallback processing run on CPU. See [recovery limits](../docs/SPEECH.md#recovery).
+
+## Separation and recovery recheck at 2eaad08
+
+The expanded fuzz commands above passed all 33 tests. Three phase offsets
+in the two-tone bleed regression left about 0.014 amplitude at 700 Hz
+in A on d84f0a6. The current build requires less than 0.001 while keeping
+the 300 Hz component above 0.23. The transition tests also reproduce
+300 ms of lost third-seat speech and a missing synthesis tail on the
+previous build. They now require signal at each relevant timestamp.
+
+A one-hour virtual replay with four sources in separated mode completed
+180,000 ticks including 61,344 split ticks and 180 rejoins. Maximum
+reported queue depth was 9. On Node 24.22.3 with AMD EPYC 9V74, the run
+took 93.95 s, with 0.734 ms p95 and 94.82 ms maximum tick duration.
+Other tests ran concurrently. The largest stall exceeded a 20 ms budget.
+See [browser recovery and the CPU contention failure](../docs/BROWSERS.md#speech-worker-failure-and-recovery)
+for wall-clock tests, including 94 fault checks per browser.

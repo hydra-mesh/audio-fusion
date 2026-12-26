@@ -20,7 +20,6 @@ parser.add_argument('corpus', type=Path)
 parser.add_argument('--sweep', action='store_true')
 parser.add_argument('--controls',action='store_true')
 parser.add_argument('--decode', nargs=2, metavar=('CLI', 'MODEL'))
-args = parser.parse_args()
 here = Path(__file__).parent
 rate = 16000
 n = 6 * rate
@@ -178,5 +177,7 @@ def run(tmp):
             print(wav.stem,*[' '.join((Counter(ref)&words).elements()) or '-' for ref in (wa,wb)],text.strip(),sep=' | ')
 
 
-with tempfile.TemporaryDirectory() as work:
-    run(Path(work))
+if __name__ == '__main__':
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as work:
+        run(Path(work))

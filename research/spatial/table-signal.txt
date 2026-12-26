@@ -1,0 +1,10 @@
+set path solo_dB overlap_A_dB overlap_B_dB noise_delta_dB speech_recall overlap_recall false_split noise_speech
+check mixed 3.64 1.19 -9.53 -1.39 99.1 91.73 0.0 0.0
+check raw 1.65 -0.19 -9.14 0.0 - - - -
+check split 3.64 3.39 3.29 -1.39 99.1 91.73 0.0 0.0
+extra mixed -3.36 -4.66 -10.36 -4.37 96.92 98.44 0.0 9.38
+extra raw -4.78 -5.77 -9.96 0.0 - - - -
+extra split -3.36 -3.76 0.09 -4.37 96.92 98.44 0.0 9.38
+tune mixed 4.42 1.39 -8.5 -4.54 99.3 98.8 0.0 9.38
+tune raw 2.54 0.3 -8.67 0.0 - - - -
+tune split 4.42 3.97 2.04 -4.54 99.3 98.8 0.0 9.38

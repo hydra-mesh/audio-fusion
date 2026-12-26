@@ -1,0 +1,68 @@
+Batch 0 [('251-118436-0001', '2803-154320-0002'), ('2902-9006-0000', '3000-15664-0000')]
+0 A i tell you it is not poison she cried B their friends did their best to amuse them
+1 A one who writes of such an era labours under a troublesome disadvantage B shasta rambles and modoc memories
+0-both | mic | A | 9/9 | i tell you it is not poison she cried | i tell you it is not poison. she cried.
+0-both | mic | B | 4/8 | their did best to | i tell you, your friend did their best. she came to you seven.
+0-both | 0-adaptive | A | 9/9 | i tell you it is not poison she cried | i tell you it is not poison their bad. she cried.
+0-both | 0-adaptive | B | 1/8 | their | i tell you it is not poison their bad. she cried.
+0-both | 0-equal | A | 9/9 | i tell you it is not poison she cried | i tell you it is not poison their bad. she cried.
+0-both | 0-equal | B | 1/8 | their | i tell you it is not poison their bad. she cried.
+0-both | 0-split | A | 9/9 | i tell you it is not poison she cried | i tell you it is not poison. she cried.
+0-both | 0-split | B | 1/8 | them | i tell you, your friend, please, they're bad. she crumming with them.
+0-both | 1-adaptive | A | 9/9 | i tell you it is not poison she cried | i tell you it is not poison their bad. she cried.
+0-both | 1-adaptive | B | 1/8 | their | i tell you it is not poison their bad. she cried.
+0-both | 1-equal | A | 9/9 | i tell you it is not poison she cried | i tell you it is not poison their bad. she cried.
+0-both | 1-equal | B | 1/8 | their | i tell you it is not poison their bad. she cried.
+0-both | 1-split | A | 9/9 | i tell you it is not poison she cried | i tell you it is not poison. she cried.
+0-both | 1-split | B | 1/8 | them | i tell you, your friend, please, they're bad. she crumming you with them.
+0-soloB | mic | B | 8/8 | their their friends did best to amuse them | their friends did their best to amuse them.
+0-soloB | 0-adaptive | B | 7/8 | their their friends did best to amuse | their friends did their best to amuse him.
+0-soloB | 0-equal | B | 7/8 | their their friends did best to amuse | their friends did their best to amuse him.
+0-soloB | 0-split | B | 8/8 | their their friends did best to amuse them | their friends did their best to amuse them.
+0-soloB | 1-adaptive | B | 7/8 | their their friends did best to amuse | their friends did their best to amuse him.
+0-soloB | 1-equal | B | 7/8 | their their friends did best to amuse | their friends did their best to amuse him.
+0-soloB | 1-split | B | 8/8 | their their friends did best to amuse them | their friends did their best to amuse them.
+1-both | mic | A | 9/12 | one who writes of such an era a disadvantage | one who writes of such an era, a labor's unrefurbless disadvantage.
+1-both | mic | B | 0/5 | - | one for rights of such.
+1-both | 0-adaptive | A | 5/12 | one who writes of such | one who writes of such your own labors on rural and rural and disadvantaged.
+1-both | 0-adaptive | B | 1/5 | and | one who writes of such your own labors on rural and rural and disadvantaged.
+1-both | 0-equal | A | 8/12 | one who writes of such a troublesome disadvantage | one who writes of such a great labor on the world, troublesome disadvantage.
+1-both | 0-equal | B | 0/5 | - | one who writes of such a great labor on the world, troublesome disadvantage.
+1-both | 0-split | A | 11/12 | one who writes of such an era under a troublesome disadvantage | one who writes of such an era of labor is under a troublesome disadvantage.
+1-both | 0-split | B | 1/5 | and | one great subject to re-impose and hold on to memory disadvantage.
+1-both | 1-adaptive | A | 5/12 | one who writes of such | one who writes of such your own labors on rural and rural and disadvantaged.
+1-both | 1-adaptive | B | 1/5 | and | one who writes of such your own labors on rural and rural and disadvantaged.
+1-both | 1-equal | A | 8/12 | one who writes of such a troublesome disadvantage | one who writes of such a great labor on the world, troublesome disadvantage.
+1-both | 1-equal | B | 0/5 | - | one who writes of such a great labor on the world, troublesome disadvantage.
+1-both | 1-split | A | 9/12 | one who writes of era under a troublesome disadvantage | one who writes of certain era, laborers under a troublesome disadvantage.
+1-both | 1-split | B | 1/5 | and | one great subject to re-impose and hold on to memory disadvantage.
+1-soloB | mic | B | 4/5 | shasta rambles and memories | shasta rambles and boat-on memories.
+1-soloB | 0-adaptive | B | 3/5 | rambles and memories | shaster rambles and boat-out memories.
+1-soloB | 0-equal | B | 3/5 | rambles and memories | shaster rambles and boat-on memories.
+1-soloB | 0-split | B | 4/5 | shasta rambles and memories | shasta rambles and boat-on memories.
+1-soloB | 1-adaptive | B | 3/5 | rambles and memories | shaster rambles and boat-out memories.
+1-soloB | 1-equal | B | 3/5 | rambles and memories | shaster rambles and boat-on memories.
+1-soloB | 1-split | B | 4/5 | shasta rambles and memories | shasta rambles and boat-on memories.
+Batch 1 [('3081-166546-0003', '3170-137482-0014')]
+0 A the lady is not the mother of the boys but their aunt B never fear you shall see him again to morrow
+0-both | mic | A | 11/12 | the the the lady is not mother of boys but aunt | the lady is not the mother of the boys, but they're aunt.
+0-both | mic | B | 7/9 | never fear you shall see him again | the lady is not the only person. never fear, you shall see him again tomorrow.
+0-both | 0-adaptive | A | 11/12 | the the the lady is not mother of boys but aunt | the lady is not the mother of the boys, but they're aunt.
+0-both | 0-adaptive | B | 0/9 | - | the lady is not the mother of the boys, but they're aunt.
+0-both | 0-equal | A | 11/12 | the the the lady is not mother of boys but aunt | the lady is not the mother of the boys, but they're aunt.
+0-both | 0-equal | B | 0/9 | - | the lady is not the mother of the boys, but they're aunt.
+0-both | 0-split | A | 11/12 | the the the lady is not mother of boys but aunt | the lady is not the mother of the boys, but they're aunt.
+0-both | 0-split | B | 7/9 | never fear you shall see him again | the lady is never fear, you shall see him again tomorrow.
+0-both | 1-adaptive | A | 11/12 | the the the lady is not mother of boys but aunt | the lady is not the mother of the boys, but they're aunt.
+0-both | 1-adaptive | B | 0/9 | - | the lady is not the mother of the boys, but they're aunt.
+0-both | 1-equal | A | 11/12 | the the the lady is not mother of boys but aunt | the lady is not the mother of the boys, but they're aunt.
+0-both | 1-equal | B | 0/9 | - | the lady is not the mother of the boys, but they're aunt.
+0-both | 1-split | A | 11/12 | the the the lady is not mother of boys but aunt | the lady is not the mother of the boys, but they're aunt.
+0-both | 1-split | B | 7/9 | never fear you shall see him again | the lady is never fear, you shall see him again tomorrow.
+0-soloB | mic | B | 7/9 | never fear you shall see him again | never fear, you shall see him again tomorrow.
+0-soloB | 0-adaptive | B | 7/9 | never fear you shall see him again | never fear, you shall see him again tomorrow.
+0-soloB | 0-equal | B | 7/9 | never fear you shall see him again | never fear, you shall see him again tomorrow.
+0-soloB | 0-split | B | 7/9 | never fear you shall see him again | never fear, you shall see him again tomorrow.
+0-soloB | 1-adaptive | B | 7/9 | never fear you shall see him again | never fear, you shall see him again tomorrow.
+0-soloB | 1-equal | B | 7/9 | never fear you shall see him again | never fear, you shall see him again tomorrow.
+0-soloB | 1-split | B | 7/9 | never fear you shall see him again | never fear, you shall see him again tomorrow.

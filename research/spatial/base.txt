@@ -1,0 +1,14 @@
+1-old-A | 5.05 | i turn up the earth by way of pastime | i turn up the earth by way of pastime.
+1-old-B | 1.71 | still and did not talk | you laid still and did not talk.
+1-new-A | 5.0 | i turn up the earth by way of pastime | i turn up the earth by way of pastime.
+1-new-B | 1.71 | not talk | the way phil ended not talk.
+3-old-A | 5.68 | dragons the ancient tower | 3 dragons are the ancient tower.
+3-old-B | 0.84 | - | he can't make the helmet on this.
+3-new-A | 6.09 | dragons the ancient tower | 3 dragons are the ancient tower.
+3-new-B | 0.81 | my | beep chat my deal, monanda.
+4-old-A | -0.24 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+4-old-B | -3.04 | illustration long | illustration, long-tempo.
+4-new-A | -0.2 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+4-new-B | -3.04 | illustration long pepper | illustration, long-pepper.
+old 27/29 (3.50 dB, 2 unmatched) 7/15 (-0.16 dB, 11 unmatched)
+new 27/29 (3.63 dB, 2 unmatched) 6/15 (-0.17 dB, 8 unmatched)

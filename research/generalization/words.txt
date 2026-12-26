@@ -1,0 +1,44 @@
+0 A mac connell let me introduce mister bartley alexander B but the vatican received with open arms the messengers of egypt
+1 A to meet was to find each other B i remembered what the conductor had said about her eyes
+0-both | mic | A | 5/8 | let me introduce bartley alexander | mcconnell, let me introduce mr. bartley alexander.
+0-both | mic | B | 6/11 | but the vatican received with open | but the vatican received with open art.
+0-both | 0-adaptive | A | 1/8 | alexander | mcconnell. but the vatican introduced the part of the alexander egypt.
+0-both | 0-adaptive | B | 6/11 | but the the vatican of egypt | mcconnell. but the vatican introduced the part of the alexander egypt.
+0-both | 0-equal | A | 5/8 | let me introduce bartley alexander | mcconnell. let me introduce mr. bartley alexander.
+0-both | 0-equal | B | 0/11 | - | mcconnell. let me introduce mr. bartley alexander.
+0-both | 0-split | A | 5/8 | let me introduce bartley alexander | mcconnell, let me introduce mr. bartley alexander.
+0-both | 0-split | B | 8/11 | the the vatican received with open arms egypt | macon with the vatican received with open arms the master's egypt.
+0-both | 1-adaptive | A | 1/8 | alexander | mcconnell. but the vatican introduced the part of the alexander egypt.
+0-both | 1-adaptive | B | 6/11 | but the the vatican of egypt | mcconnell. but the vatican introduced the part of the alexander egypt.
+0-both | 1-equal | A | 5/8 | let me introduce bartley alexander | mcconnell. let me introduce mr. bartley alexander.
+0-both | 1-equal | B | 0/11 | - | mcconnell. let me introduce mr. bartley alexander.
+0-both | 1-split | A | 5/8 | let me introduce bartley alexander | mcconnell, let me introduce mr. bartley alexander.
+0-both | 1-split | B | 8/11 | the the vatican received with open arms egypt | macon with the vatican received with open arms the messenger's egypt.
+0-soloB | mic | B | 9/11 | but the the vatican received with open arms egypt | but the vatican received with open arms the messenger's would egypt.
+0-soloB | 0-adaptive | B | 11/11 | but the the vatican received with open arms messengers of egypt | but the vatican received with open arms the messengers of egypt.
+0-soloB | 0-equal | B | 11/11 | but the the vatican received with open arms messengers of egypt | but the vatican received with open arms the messengers of egypt.
+0-soloB | 0-split | B | 9/11 | but the the vatican received with open arms egypt | but the vatican received with open arms the messenger's egypt.
+0-soloB | 1-adaptive | B | 11/11 | but the the vatican received with open arms messengers of egypt | but the vatican received with open arms the messengers of egypt.
+0-soloB | 1-equal | B | 11/11 | but the the vatican received with open arms messengers of egypt | but the vatican received with open arms the messengers of egypt.
+0-soloB | 1-split | B | 9/11 | but the the vatican received with open arms egypt | but the vatican received with open arms the messenger's egypt.
+1-both | mic | A | 7/7 | to to meet was find each other | to meet was to find each other.
+1-both | mic | B | 5/10 | had said about her eyes | to meet was a prime brother and doctor who had said about her eyes.
+1-both | 0-adaptive | A | 3/7 | to meet was | to meet was a crime gunshot.
+1-both | 0-adaptive | B | 0/10 | - | to meet was a crime gunshot.
+1-both | 0-equal | A | 3/7 | to meet was | to meet was your primary shelter.
+1-both | 0-equal | B | 0/10 | - | to meet was your primary shelter.
+1-both | 0-split | A | 7/7 | to to meet was find each other | to meet was to find each other that the headbed of after i
+1-both | 0-split | B | 9/10 | i what the conductor had said about her eyes | to meet what i remember and what the conductor had said about her eyes.
+1-both | 1-adaptive | A | 3/7 | to meet was | to meet was a crime gunshot.
+1-both | 1-adaptive | B | 0/10 | - | to meet was a crime gunshot.
+1-both | 1-equal | A | 3/7 | to meet was | to meet was your primary shelter.
+1-both | 1-equal | B | 0/10 | - | to meet was your primary shelter.
+1-both | 1-split | A | 7/7 | to to meet was find each other | to meet was to find each other that the headbed of after i
+1-both | 1-split | B | 9/10 | i what the conductor had said about her eyes | to meet what i remember in the conductor had said about her eyes.
+1-soloB | mic | B | 10/10 | i remembered what the conductor had said about her eyes | i remembered what the conductor had said about her eyes.
+1-soloB | 0-adaptive | B | 10/10 | i remembered what the conductor had said about her eyes | i remembered what the conductor had said about her eyes.
+1-soloB | 0-equal | B | 10/10 | i remembered what the conductor had said about her eyes | i remembered what the conductor had said about her eyes.
+1-soloB | 0-split | B | 9/10 | i what the conductor had said about her eyes | i remember what the conductor had said about her eyes.
+1-soloB | 1-adaptive | B | 10/10 | i remembered what the conductor had said about her eyes | i remembered what the conductor had said about her eyes.
+1-soloB | 1-equal | B | 10/10 | i remembered what the conductor had said about her eyes | i remembered what the conductor had said about her eyes.
+1-soloB | 1-split | B | 9/10 | i what the conductor had said about her eyes | i remember what the conductor had said about her eyes.

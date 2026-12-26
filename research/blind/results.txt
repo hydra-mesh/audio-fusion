@@ -1,0 +1,18 @@
+1-Chunked-A | 8/9 | i turn up the earth by way of | i turn up the earth by a way of past time.
+1-Chunked-B | 1/7 | not | the lace bill ended not top.
+1-AuxIVA-A | 8/9 | i turn up the earth by way of | i turn up the earth by a way of past time.
+1-AuxIVA-B | 4/7 | and did not talk | lace bill and did not talk.
+1-ILRMA-A | 6/9 | i turn up the earth by | i turn up the earth by away at the back time.
+1-ILRMA-B | 0/7 | - | i'm late, there, i'm behind.
+3-Chunked-A | 2/6 | dragons tower | 3 dragons got a lign gantt tower.
+3-Chunked-B | 2/5 | please my | please get my deal but not good.
+3-AuxIVA-A | 2/6 | dragons tower | 3 dragons got a lign gantt tower.
+3-AuxIVA-B | 3/5 | please check my | please check my hilber nam good.
+3-ILRMA-A | 1/6 | tower | pre-drag and dark attention to tower.
+3-ILRMA-B | 3/5 | please check my | please check my deal but not good.
+4-Chunked-A | 14/14 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+4-Chunked-B | 3/3 | illustration long pepper | illustration long pepper.
+4-AuxIVA-A | 11/14 | i also offered to help escape but he would not go | i also offered to help you run into escape, but he would not go.
+4-AuxIVA-B | 3/3 | illustration long pepper | illustration long pepper
+4-ILRMA-A | 11/14 | i also offered to help escape but he would not go | i also offered to help you run into escape, but he would not go.
+4-ILRMA-B | 3/3 | illustration long pepper | illustration long pepper.

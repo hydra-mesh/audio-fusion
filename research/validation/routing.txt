@@ -1,0 +1,12 @@
+0-both-0 | 94 | 4/8 | their their friends best | their friends that their best music.
+0-both-1 | 94 | 5/8 | their their friends did best | their friends did their best music.
+0-soloB-0 | 0 | 0/8 | - | you
+0-soloB-1 | 0 | 0/8 | - | you
+1-both-0 | 119 | 2/5 | and memories | >> mr. randbliss and bullock memories.
+1-both-1 | 119 | 0/5 | - | [blank_audio]
+1-soloB-0 | 0 | 0/5 | - | you
+1-soloB-1 | 0 | 0/5 | - | you
+2-both-0 | 105 | 7/9 | never fear you shall see him again | never fear, you shall see him again tomorrow.
+2-both-1 | 105 | 7/9 | never fear you shall see him again | never fear, you shall see him again tomorrow.
+2-soloB-0 | 0 | 1/9 | you | you
+2-soloB-1 | 0 | 1/9 | you | you
