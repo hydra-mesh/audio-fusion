@@ -1,0 +1,258 @@
+/** A null focus denotes a combined block. A focus is a microphone, never a person ID. */
+export type Voice = {focus:string|null, pcm:Float32Array}
+export type SpeechBlock = {time:number, speech:boolean, overlap:boolean, channels:Voice[]}
+export type SpeechOptions = {
+  output?:'mixed'|'separated'
+  latencyMs?:number
+  suppression?:number
+  dominance?:number
+}
+type Input = {id:string, block:Float32Array, gain:number, resets:number}
+
+const hop=320, size=1024, bins=size/2+1
+const vector=(n:number)=>new Float64Array(n)
+const window=vector(2*hop).map((_,i)=>Math.sin(Math.PI*(i+.5)/(2*hop)))
+const cos=vector(size).map((_,i)=>Math.cos(2*Math.PI*i/size))
+const sin=vector(size).map((_,i)=>Math.sin(2*Math.PI*i/size))
+const reverse=Int32Array.from({length:size},(_,i)=>{
+  let j=0
+  for(let n=1;n<size;n*=2){j=2*j+(i&1);i>>=1}
+  return j
+})
+
+/** In-place radix-two transform. Synthesis applies the inverse scale. */
+function fft(x:Float64Array,y:Float64Array,inverse=false){
+  for(let i=0;i<size;i++){
+    const j=reverse[i]
+    if(j>i){
+      const a=x[i], b=y[i]
+      x[i]=x[j]; y[i]=y[j]; x[j]=a; y[j]=b
+    }
+  }
+  for(let step=1;step<size;step*=2){
+    for(let i=0;i<size;i+=2*step){
+      for(let j=i;j<i+step;j++){
+        const k=(j-i)*size/(2*step), l=j+step
+        const c=cos[k], s=inverse?sin[k]:-sin[k]
+        const a=c*x[l]-s*y[l], b=c*y[l]+s*x[l]
+        x[l]=x[j]-a; y[l]=y[j]-b
+        x[j]+=a; y[j]+=b
+      }
+    }
+  }
+}
+
+/** Per-device spectrum, background estimate and short reverberation tail. */
+class Spectrum {
+  samples=vector(2*hop)
+  x=vector(size)
+  y=vector(size)
+  power=vector(bins)
+  floor=vector(bins)
+  tail=vector(bins)
+  age=0
+  energy=0
+  voiced=false
+  periodic=false
+  constructor(readonly id:string,readonly resets:number){}
+
+  /** Use the previous and current packets to analyze one 40 ms window. */
+  update(input:Input,strength:number){
+    const {samples,x,y,power,floor,tail}=this
+    samples.copyWithin(0,hop)
+    if(input.gain)samples.set(input.block,hop)
+    else samples.fill(0,hop)
+    y.fill(0); x.fill(0)
+    for(let i=0;i<window.length;i++)x[i]=window[i]*samples[i]
+    fft(x,y)
+    let energy=0, peak=0, total=0, residual=0
+    for(let k=0;k<bins;k++){
+      const p=x[k]*x[k]+y[k]*y[k]
+      total+=p
+      if(k>=7 && k<=240){energy+=p; peak=Math.max(peak,p)}
+      // Follow minima faster than rises. Limit learning on a loud start.
+      if(!this.age)floor[k]=Math.min(p,.002)
+      floor[k]+=(p-floor[k])*(p<floor[k]?.25:p<4*floor[k]?.055:.0015)
+      const interference=2.2*floor[k]+.055*tail[k]
+      tail[k]=Math.max(p,tail[k]*.62)
+      const clean=Math.max(0,1-interference/(p+1e-12))
+      const highpass=Math.min(1,(k/6)**2)
+      const gain=highpass*(1-strength*(1-clean))
+      x[k]*=gain; y[k]*=gain; power[k]=p*gain*gain
+      if(k>=7 && k<=240)residual+=p*clean
+    }
+    // A soft knee limits quiet room noise without replacing speech by digital silence.
+    const attenuation=1-strength*28/(28+residual)
+    for(let k=0;k<bins;k++){
+      x[k]*=attenuation; y[k]*=attenuation; power[k]*=attenuation*attenuation
+    }
+    this.age++
+    this.energy=residual
+    this.voiced=residual>9 && residual>.39*energy && energy>.38*total && peak>.023*energy
+    this.periodic=this.voiced && peak>.055*energy && periodic(samples)
+  }
+}
+
+/** Reject isolated impacts by looking for repeated pitch periods from 80–400 Hz. */
+function periodic(samples:Float64Array){
+  for(let d=40;d<=200;d++){
+    let aa=0,bb=0,ab=0
+    for(let i=d;i<samples.length;i+=3){
+      const x=samples[i],y=samples[i-d]
+      aa+=x*x;bb+=y*y;ab+=x*y
+    }
+    if(ab>.48*Math.sqrt(aa*bb+1e-16))return true
+  }
+  return false
+}
+
+/** Positive lag means the other microphone heard the same sound later. */
+function match(a:Spectrum,b:Spectrum){
+  let lag=0, correlation=0
+  for(let d=-80;d<=80;d++){
+    let ab=0, aa=0, bb=0
+    for(let i=80;i<2*hop-80;i+=3){
+      const x=a.samples[i], y=b.samples[i+d]
+      ab+=x*y; aa+=x*x; bb+=y*y
+    }
+    const score=ab/Math.sqrt(aa*bb+1e-16)
+    if(score>correlation){correlation=score;lag=d}
+  }
+  return {lag,correlation}
+}
+
+/** Require speech-band regions dominated by each source, even after allowing for level differences. */
+function distinct(a:Spectrum,b:Spectrum,ratio:number){
+  let left=0,right=0
+  for(let k=7;k<=240;k++){
+    const x=a.power[k],y=b.power[k]
+    if(x>ratio*y)left+=x
+    if(y>ratio*x)right+=y
+  }
+  return Math.min(left/(a.energy+1e-8),right/(b.energy+1e-8))
+}
+
+/** Reconstruct real samples by sine-window overlap-add, retaining one hop. */
+class Synthesis {
+  x=vector(size)
+  y=vector(size)
+  tail=vector(hop)
+  emit(){
+    const {x,y,tail}=this
+    for(let k=1;k<size/2;k++){x[size-k]=x[k];y[size-k]=-y[k]}
+    y[0]=y[size/2]=0
+    fft(x,y,true)
+    const pcm=new Float32Array(hop)
+    for(let i=0;i<hop;i++){
+      pcm[i]=Math.max(-1,Math.min(1,tail[i]+x[i]*window[i]/size))
+      tail[i]=x[i+hop]*window[i+hop]/size
+    }
+    return pcm
+  }
+}
+
+/** Combine coherent arrivals after phase correction. Favor the stronger signal in each bin. */
+function combine(out:Synthesis,inputs:{source:Spectrum,lag:number}[]){
+  for(let k=0;k<bins;k++){
+    let x=0,y=0,sum=0
+    for(const {source,lag} of inputs){
+      const phase=(k*lag)&(size-1),c=cos[phase],s=sin[phase]
+      const w=Math.sqrt(source.power[k])+1e-10
+      x+=w*(c*source.x[k]-s*source.y[k])
+      y+=w*(c*source.y[k]+s*source.x[k])
+      sum+=w
+    }
+    out.x[k]=sum?x/sum:0
+    out.y[k]=sum?y/sum:0
+  }
+  return out.emit()
+}
+
+/** Soft spatial masks suppress bins dominated by the other seat. */
+function isolate(out:Synthesis,a:Spectrum,b:Spectrum){
+  for(let k=0;k<bins;k++){
+    const gain=a.power[k]/(a.power[k]+b.power[k]+1e-12)
+    out.x[k]=a.x[k]*gain
+    out.y[k]=a.y[k]*gain
+  }
+  return {focus:a.id,pcm:out.emit()}
+}
+
+/** Resolve defaults once, before allocating a worker or signal state. */
+export function speechSettings(options:SpeechOptions){
+  if(!options || typeof options!=='object'||Array.isArray(options))throw new TypeError('Expected speech options')
+  const {output='mixed',latencyMs=160,suppression=.8,dominance=3}=options
+  if(output!=='mixed' && output!=='separated')throw new RangeError('output')
+  if(!Number.isFinite(suppression)||suppression<0||suppression>1)throw new RangeError('suppression')
+  if(!Number.isFinite(dominance)||dominance<1||dominance>16)throw new RangeError('dominance')
+  if(!Number.isFinite(latencyMs)||latencyMs<0||latencyMs>2000)throw new RangeError('latencyMs')
+  return {output,latencyMs,suppression,dominance}
+}
+
+/** Own only the current source epochs, overlap decision and reconstruction history. */
+export class SpeechProcessor {
+  private spectra=new Map<string,Spectrum>()
+  private mixed=new Synthesis()
+  private split=new Map<string,Synthesis>()
+  private pair?:[Spectrum,Spectrum]
+  private hang=0
+  private talking=0
+  private last=-Infinity
+  constructor(private options:Required<SpeechOptions>){}
+
+  /** Discard tails on a timeline discontinuity or input replacement. */
+  clear(){
+    this.spectra.clear()
+    this.split.clear()
+    this.mixed=new Synthesis()
+    this.pair=undefined
+    this.hang=this.talking=0
+  }
+
+  /** Render one timestamped block. Keep individual microphone buffers private. */
+  process(inputs:Input[],time:number):SpeechBlock{
+    if(Math.abs(time-this.last-20)>.01 ||
+      inputs.some(s=>this.spectra.has(s.id)&&this.spectra.get(s.id)!.resets!==s.resets))this.clear()
+    this.last=time
+    const sources=inputs.map(input=>{
+      let s=this.spectra.get(input.id)
+      if(!s){s=new Spectrum(input.id,input.resets);this.spectra.set(input.id,s)}
+      s.update(input,this.options.suppression)
+      return s
+    }).sort((a,b)=>b.energy-a.energy)
+    const main=sources[0]
+    if(sources.some(s=>s.periodic))this.talking=9
+    else if(this.talking)this.talking--
+    let other:Spectrum|undefined,best=.29
+    const aligned=sources.map(source=>{
+      if(source===main)return {source,lag:0}
+      const {lag,correlation}=match(main,source)
+      if(this.talking && main.voiced && source.voiced && correlation<.83){
+        const score=distinct(main,source,this.options.dominance)
+        if(score>best){best=score;other=source}
+      }
+      return {source,lag:correlation>.62?lag:0}
+    })
+    if(other){
+      const a:Spectrum=main,b:Spectrum=other
+      this.pair=a.id<b.id?[a,b]:[b,a]
+      this.hang=17
+    }else if(this.hang)this.hang--
+    else this.pair=undefined
+    const pcm=combine(this.mixed,aligned)
+    const base={time:time-20,speech:this.talking>0 || !!this.pair,overlap:!!this.pair}
+    if(this.options.output==='separated' && this.pair){
+      const [a,b]=this.pair
+      const render=(x:Spectrum,y:Spectrum)=>{
+        let state=this.split.get(x.id)
+        if(!state){state=new Synthesis();this.split.set(x.id,state)}
+        return isolate(state,x,y)
+      }
+      const channels=[render(a,b),render(b,a)]
+      for(const id of this.split.keys())if(id!==a.id&&id!==b.id)this.split.delete(id)
+      return {...base,channels}
+    }
+    this.split.clear()
+    return {...base,channels:[{focus:null,pcm}]}
+  }
+}

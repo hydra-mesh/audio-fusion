@@ -1,10 +1,10 @@
-import {createAudioFusion} from './index.js'
-let engine:ReturnType<typeof createAudioFusion>
+import {createAudioFusion,createSpeechFusion} from './index.js'
+let engine:ReturnType<typeof createAudioFusion|typeof createSpeechFusion>
 let outstanding=0
 self.onmessage=({data})=>{
   try{
     if(data.options){
-      engine=createAudioFusion(data.options)
+      engine='output' in data.options?createSpeechFusion(data.options):createAudioFusion(data.options)
       const now=()=>performance.now()+(performance.timeOrigin-data.origin)
       let tick=now(), count=0
       setInterval(()=>{
@@ -13,7 +13,11 @@ self.onmessage=({data})=>{
         while(tick<=n){
           const pcm=engine.pull(tick)
           if(outstanding<10){
-            postMessage({pcm,time:tick-(data.options.latencyMs??160)}, {transfer:[pcm.buffer]})
+            if(pcm instanceof Float32Array){
+              postMessage({pcm,time:tick-(data.options.latencyMs??160)}, {transfer:[pcm.buffer]})
+            }else{
+              postMessage({block:pcm},{transfer:pcm.channels.map(v=>v.pcm.buffer)})
+            }
             outstanding++
           }
           tick+=20

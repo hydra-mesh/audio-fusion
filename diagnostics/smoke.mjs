@@ -55,6 +55,26 @@ for(const type of [chromium,firefox,webkit]){
   })
   assert.deepEqual(result,{sample:.25,afterStop:false})
   console.log('worker',result)
+  const split=await p.evaluate(async()=>{
+    const {createLiveSpeechFusion}=await import('./dist/index.js')
+    return new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>{engine.stop();reject(Error('Missing overlap'))},5000)
+      const engine=createLiveSpeechFusion({output:'separated',onError:reject,onBlock(block){
+        if(!block.overlap || !block.channels.every(c=>c.pcm.some(v=>Math.abs(v)>.04)))return
+        clearTimeout(timer)
+        engine.stop()
+        resolve(block.channels.map(c=>[c.focus,c.pcm.length]))
+      }})
+      const start=performance.now()+100
+      for(const id of ['a','b'])engine.addSource(id,16000)
+      for(let seq=0;seq<45;seq++)for(const [id,hz] of [['a',300],['b',700]]){
+        const pcm=Float32Array.from({length:320},(_,i)=>.2*Math.sin(2*Math.PI*hz*i/16000))
+        engine.pushFrame({id,seq,time:start+20*seq,pcm})
+      }
+    })
+  })
+  assert.deepEqual(split,[['a',320],['b',320]])
+  console.log('speech worker',split)
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 }

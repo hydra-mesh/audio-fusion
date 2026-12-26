@@ -1,0 +1,40 @@
+set path solo_dB overlap_A_dB overlap_B_dB noise_delta_dB speech_recall overlap_recall false_split noise_speech
+check mixed 3.64 1.19 -9.53 -1.39 99.1 91.73 0.0 0.0
+check raw 1.65 -0.19 -9.14 0.0 - - - -
+check split 3.64 3.28 3.34 -1.39 99.1 91.73 0.0 0.0
+extra mixed -3.36 -4.66 -10.36 -4.37 96.92 98.44 0.0 9.38
+extra raw -4.78 -5.77 -9.96 0.0 - - - -
+extra split -3.36 -3.61 0.07 -4.37 96.92 98.44 0.0 9.38
+tune mixed 4.42 1.39 -8.5 -4.54 99.3 98.8 0.0 9.38
+tune raw 2.54 0.3 -8.67 0.0 - - - -
+tune split 4.42 3.88 1.79 -4.54 99.3 98.8 0.0 9.38
+1-A-left | i turn up the earth by way of | - | i turn up the earth by a way of past time.
+1-A-right | i turn up the earth by of | - | i turn up the earth by away of past time.
+1-B-left | - | talk | i'm late until under night talk.
+1-B-right | - | not | the lace gel ended not top.
+1-both-left | i turn up the earth by of | - | i turn up the earth by away of past time.
+1-both-right | i | and talk | i'm late, go and go and talk.
+1-mixed-main | i turn up the earth by | - | i turn up the earth by away at the last time.
+1-raw-main | i turn up the earth by of | - | i turn up the earth by away of the last time.
+1-split-main | i turn the earth by of | - | i turn off the earth by away of past time.
+1-split-second | i | did not talk | you wait until i did not talk.
+3-A-left | dragons the ancient tower | - | 3 dragons, the ancient tower.
+3-A-right | dragons the ancient tower | - | 3 dragons, the ancient tower.
+3-B-left | - | - | (mumbling)
+3-B-right | - | please check my | please check my deal but not good.
+3-both-left | dragons tower | - | 3 dragons got a lign gint tower.
+3-both-right | - | - | [music]
+3-mixed-main | tower | - | 3 random dark legend tower.
+3-raw-main | tower | - | 3 random dark legend tower
+3-split-main | dragons ancient tower | - | 3 dragons got ancient tower
+3-split-second | the | - | you can't might feel the naga.
+4-A-left | i also offered to to help your brother escape but he would not go | - | i also offered to help your brother to escape, but he would not go.
+4-A-right | i also offered to help escape but would not | - | i also offered to help you run into escape, but you would not be good.
+4-B-left | - | illustration long pepper | illustration long pepper
+4-B-right | - | illustration long pepper | illustration, long pepper.
+4-both-left | i also offered to to help your brother escape but he would not go | - | i also offered to help your brother to escape, but he would not go.
+4-both-right | - | illustration long | illustration long pepticec.
+4-mixed-main | i also offered to to help escape but he would not go | - | i also offered to help run to kind of escape, but he would not go.
+4-raw-main | i also offered to help escape but he would not go | - | i also offered to help one kind of escape, but he would not go.
+4-split-main | i also offered to to help your brother escape but he would not go | - | i also offered to help your brother to escape, but he would not go.
+4-split-second | - | illustration long pepper | illustration, long pepper.

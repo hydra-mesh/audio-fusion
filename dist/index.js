@@ -1,3 +1,4 @@
+import { SpeechProcessor, speechSettings } from './speech.js';
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 // Leave enough precision for sample positions on a 16 kHz timeline.
 const validTime = (ms) => Number.isFinite(ms) && Math.abs(ms) <= Number.MAX_SAFE_INTEGER / 16;
@@ -159,7 +160,16 @@ class Source {
 }
 /** Create an independent mixer with caller-paced 20 ms playout. */
 export function createAudioFusion(options = {}) {
-    const { mode, latencyMs } = settings(options);
+    return engine(settings(options), (_sources, pcm) => pcm);
+}
+/** Process speech with a 20 ms analysis delay and optional two-channel overlap output. */
+export function createSpeechFusion(options = {}) {
+    const config = speechSettings(options);
+    const processor = new SpeechProcessor(config);
+    return engine(settings({ latencyMs: config.latencyMs }), (sources, _pcm, time) => processor.process(sources, time), () => processor.clear());
+}
+/** Share clock recovery and buffering without exposing aligned recordings. */
+function engine({ mode, latencyMs }, render, reset) {
     const sources = new Map();
     let stopped = false, last = -Infinity;
     function active() { if (stopped)
@@ -173,7 +183,8 @@ export function createAudioFusion(options = {}) {
             sources.set(id, new Source(id, rate));
         },
         /** Forget the source and its queued audio. */
-        removeSource(id) { sources.delete(id); },
+        removeSource(id) { if (sources.delete(id))
+            reset?.(); },
         /** Submit a mono packet with a capture timestamp in milliseconds. */
         pushFrame(frame) {
             active();
@@ -191,7 +202,8 @@ export function createAudioFusion(options = {}) {
                 throw new RangeError('Expected increasing time');
             last = time;
             const out = new Float32Array(320);
-            const live = [...sources.values()].filter(s => s.read(time - latencyMs, mode === 'naive'));
+            const all = [...sources.values()];
+            const live = all.filter(s => s.read(time - latencyMs, mode === 'naive'));
             const weight = (s) => mode === 'adaptive' ? s.weight : 1;
             const sum = live.reduce((n, s) => n + weight(s), 0);
             for (const s of live) {
@@ -201,22 +213,28 @@ export function createAudioFusion(options = {}) {
             }
             for (let i = 0; i < 320; i++)
                 out[i] = clamp(out[i], -1, 1);
-            return out;
+            return render(all, out, time - latencyMs);
         },
         /** Snapshot source levels, clocks and queue counters. */
         getStats() {
             return [...sources.values()].map(({ id, queue, gain, rms, dropped, missing, driftPpm, resets }) => ({ id, buffered: queue.size, gain, rms, dropped, missing, driftPpm, resets }));
         },
         /** Release all sources and end this mixer. */
-        stop() { stopped = true; sources.clear(); }
+        stop() { stopped = true; sources.clear(); reset?.(); }
     };
 }
 /** Start a worker that delivers 20 ms blocks until stopped. */
 export function createLiveFusion({ onAudioFrame, onStats, onError, ...options }) {
-    if (typeof onAudioFrame !== 'function' || (onStats !== undefined && typeof onStats !== 'function') ||
+    return startWorker(settings(options), onAudioFrame, onStats, onError);
+}
+/** Deliver processed speech blocks from the same bounded module worker. */
+export function createLiveSpeechFusion({ onBlock, onStats, onError, ...options }) {
+    return startWorker(speechSettings(options), onBlock, onStats, onError);
+}
+function startWorker(config, consume, onStats, onError) {
+    if (typeof consume !== 'function' || (onStats !== undefined && typeof onStats !== 'function') ||
         (onError !== undefined && typeof onError !== 'function'))
         throw new TypeError('Expected mixer callbacks');
-    const config = settings(options);
     if (typeof Worker !== 'function')
         throw new DOMException('Module workers unavailable', 'NotSupportedError');
     const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
@@ -262,10 +280,19 @@ export function createLiveFusion({ onAudioFrame, onStats, onError, ...options })
         try {
             if (Array.isArray(data?.stats))
                 onStats?.(data.stats);
-            else if (data?.pcm instanceof Float32Array && data.pcm.length === 320 &&
+            else if ('output' in config && data?.block && Number.isFinite(data.block.time) &&
+                Array.isArray(data.block.channels) && data.block.channels.length >= 1 && data.block.channels.length <= 2 &&
+                data.block.channels.every((v) => v?.pcm instanceof Float32Array &&
+                    v.pcm.length === 320 && v.pcm.every(Number.isFinite))) {
+                worker.postMessage({ ack: true });
+                const receive = consume;
+                receive(data.block);
+            }
+            else if ('mode' in config && data?.pcm instanceof Float32Array && data.pcm.length === 320 &&
                 Number.isFinite(data.time) && data.pcm.every(Number.isFinite)) {
                 worker.postMessage({ ack: true });
-                onAudioFrame(data.pcm, data.time);
+                const receive = consume;
+                receive(data.pcm, data.time);
             }
             else
                 fail('Invalid audio worker message');
