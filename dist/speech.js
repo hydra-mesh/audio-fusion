@@ -52,12 +52,15 @@ class Spectrum {
     voiced = false;
     periodic = false;
     // Only separated output may need to synthesize the previous hop with a new mask.
+    raw;
     previous;
     constructor(id, resets, separated) {
         this.id = id;
         this.resets = resets;
-        if (separated)
+        if (separated) {
+            this.raw = { x: vector(bins), y: vector(bins) };
             this.previous = { x: vector(bins), y: vector(bins), power: vector(bins) };
+        }
     }
     /** Use the previous and current packets to analyze one 40 ms window. */
     update(input, strength) {
@@ -79,6 +82,10 @@ class Spectrum {
         fft(x, y);
         let energy = 0, peak = 0, total = 0, residual = 0;
         for (let k = 0; k < bins; k++) {
+            if (this.raw) {
+                this.raw.x[k] = x[k];
+                this.raw.y[k] = y[k];
+            }
             const p = x[k] * x[k] + y[k] * y[k];
             total += p;
             if (k >= 7 && k <= 240) {
@@ -205,6 +212,45 @@ function isolate(out, a, b) {
     }
     return out.emit();
 }
+/** Estimate the complex transfer from the other seat during bins it dominates.
+ * Use unattenuated spectra so changing noise gains cannot train a false path.
+ * Each direction owns three fixed arrays for the lifetime of this pair.
+ */
+class Focus extends Synthesis {
+    partner;
+    real = vector(bins);
+    imag = vector(bins);
+    reference = vector(bins);
+    constructor(partner) {
+        super();
+        this.partner = partner;
+    }
+    separate(source) {
+        const a = source.raw, b = this.partner.raw;
+        if (!a || !b)
+            throw new Error('Missing separation spectrum');
+        for (let k = 0; k < bins; k++) {
+            const ax = a.x[k], ay = a.y[k], bx = b.x[k], by = b.y[k];
+            const p = ax * ax + ay * ay, q = bx * bx + by * by;
+            const share = p / (p + q + 1e-10);
+            const weight = Math.max(0, 1 - 2 * share) ** 2;
+            // Exponentially weighted least squares, roughly 320 ms of memory.
+            const re = this.real[k] = .94 * this.real[k] + weight * (ax * bx + ay * by);
+            const im = this.imag[k] = .94 * this.imag[k] + weight * (ay * bx - ax * by);
+            const power = this.reference[k] = .94 * this.reference[k] + weight * q;
+            // Regularize quiet bins and limit subtraction to half the other amplitude.
+            const divisor = Math.max(power + .002, 2 * Math.sqrt(re * re + im * im));
+            const hr = re / divisor, hi = im / divisor;
+            // Apply a softer mask using cleaned powers to avoid amplifying lost bins.
+            const local = source.power[k];
+            const mask = local / (local + this.partner.power[k] + 1e-12);
+            const gain = Math.sqrt(local / (p + 1e-12)) * Math.sqrt(mask);
+            this.x[k] = (ax - hr * bx + hi * by) * gain;
+            this.y[k] = (ay - hr * by - hi * bx) * gain;
+        }
+        return this.emit();
+    }
+}
 /** Resolve defaults once, before allocating a worker or signal state. */
 export function speechSettings(options) {
     if (!options || typeof options !== 'object' || Array.isArray(options))
@@ -308,14 +354,14 @@ export class SpeechProcessor {
             const [a, b] = this.pair;
             const render = (x, y) => {
                 let state = this.split.get(x.id);
-                if (!state) {
-                    state = new Synthesis();
+                if (!state || state.partner !== y) {
+                    state = new Focus(y);
                     // The first half of this block needs the preceding window's tail.
                     if (x.previous && y.previous)
                         isolate(state, x.previous, y.previous);
                     this.split.set(x.id, state);
                 }
-                return { focus: x.id, pcm: isolate(state, x, y) };
+                return { focus: x.id, pcm: state.separate(x) };
             };
             const channels = [render(a, b), render(b, a)];
             for (const id of this.split.keys())

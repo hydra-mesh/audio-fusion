@@ -45,7 +45,7 @@ async function prepare(seconds) {
 
       request = async () => dst.stream
       let stats, inputs = 0, outputs = 0, signal = 0, peakQueue = 0, error
-      let stopped = false, previous, gaps = 0
+      let stopped = false, previous, gaps = 0, skippedMs = 0
       engine = createLiveFusion({
         latencyMs: 300,
         onError: message => { error = message },
@@ -59,7 +59,10 @@ async function prepare(seconds) {
           if (!(pcm instanceof Float32Array) || pcm.length !== 320 ||
               !pcm.every(x => Math.abs(x) <= 1)) error = 'Invalid mono PCM'
           if (!Number.isFinite(time) || time <= previous) error = 'Invalid timestamp'
-          if (previous !== undefined && Math.abs(time - previous - 20) > .001) gaps++
+          if (previous !== undefined && Math.abs(time - previous - 20) > .001) {
+            gaps++
+            skippedMs += Math.max(0, time - previous - 20)
+          }
           previous = time
           outputs++
           if (pcm.some(v => Math.abs(v) > .05)) signal++
@@ -76,7 +79,7 @@ async function prepare(seconds) {
       engine.stop()
       await wait(200)
       const ended = dst.stream.getAudioTracks()[0].readyState === 'ended'
-      window.report = {inputs, outputs, signal, gaps, peakQueue, stats, error, stale, lateEnded, ended}
+      window.report = {inputs, outputs, signal, gaps, skippedMs, peakQueue, stats, error, stale, lateEnded, ended}
     } catch (e) {
       window.report = {error: String(e)}
     } finally {

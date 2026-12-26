@@ -64,8 +64,32 @@ async function faults() {
   worker.onmessage({data:null})
   check(terminated===5 && !malformed.pushFrame({}),'malformed worker event')
 
-  // Disable optional acceleration and exercise the real CPU path in this page.
+  for(const payload of [{time:0,pcm:new Float32Array(320).fill(2)},{stats:[null]}]){
+    const rejected=createLiveFusion({onAudioFrame:()=>check(false,'unsafe PCM'),onStats:()=>check(false,'unsafe stats'),
+      onError:e=>messages.push(e)})
+    worker.onmessage({data:payload})
+    check(!rejected.pushFrame({}),'reject invalid '+Object.keys(payload))
+    rejected.stop()
+  }
+
   const {createLiveSpeechFusion,createSpeechFusion}=await import('./dist/index.js')
+  window.Worker=originalWorker
+  // A busy UI can prevent receipt of healthy worker messages beyond the watchdog interval.
+  const deliveries=[],warnings=[]
+  const busy=createLiveSpeechFusion({
+    onBlock:b=>deliveries.push(b.time),
+    onError:e=>warnings.push(e)
+  })
+  for(let i=0;i<100 && !deliveries.length;i++)await wait(10)
+  const before=deliveries.length
+  const resume=performance.now()+700
+  while(performance.now()<resume){ /* intentionally block this disposable page */ }
+  await wait(400)
+  busy.stop()
+  check(before>0 && deliveries.length>before+10 && !warnings.length,'healthy worker after blocked UI')
+  check(deliveries.every((time,i)=>!i || time>deliveries[i-1]),'ordered worker after blocked UI')
+
+  // Disable optional acceleration and exercise the real CPU path in this page.
   for(const key of ['gpu','hardwareConcurrency'])Object.defineProperty(navigator,key,{value:undefined,configurable:true})
   for(const key of ['WebAssembly','SharedArrayBuffer'])Object.defineProperty(window,key,{value:undefined,configurable:true})
   check(createSpeechFusion().pull(180).channels[0].pcm.length===320,'CPU without acceleration')
@@ -78,7 +102,9 @@ async function faults() {
         if(kind==='blocked')throw new DOMException('blocked','SecurityError')
         instance=this
       }
-      postMessage(){}
+      postMessage(data){
+        if(kind==='ack' && data.ack)throw new DOMException('Closed','InvalidStateError')
+      }
       terminate(){terminated=true}
     }
     const warnings=[],times=[]
@@ -90,6 +116,23 @@ async function faults() {
       }})
     for(const id of ['left','right'])engine.addSource(id,16000)
     if(kind==='hung')for(let i=0;i<60&&!terminated;i++)await wait(50)
+    if(kind==='stats'){
+      instance.onmessage({data:{stats:[{id:'left',gain:1,buffered:129,rms:.1,
+        missing:0,dropped:0,resets:0,driftPpm:0}]}})
+    }
+    if(['future','ack','repeated','focus','sparse','range'].includes(kind)){
+      const block={time:kind==='future'?1e12:performance.now()-100,speech:false,overlap:false,
+        channels:[{focus:null,pcm:new Float32Array(320)}]}
+      if(kind==='repeated')instance.onmessage({data:{block}})
+      if(kind==='range')block.channels[0].pcm[319]=-1.5
+      if(kind==='sparse')block.channels=new Array(1)
+      if(kind==='focus'){
+        block.speech=block.overlap=true
+        block.channels=['right','left'].map(focus=>({focus,pcm:new Float32Array(320)}))
+      }
+      instance.onmessage({data:{block}})
+      check(times.length===(kind==='repeated'?1:0),kind+' did not deliver suspect block')
+    }
     if(kind==='failed')instance.onerror(new ErrorEvent('error'))
     if(kind==='corrupt')instance.onmessage({data:{block:{time:1,channels:[{pcm:new Float32Array(320)}]}}})
     check(!instance || terminated,kind+' detached worker')
@@ -106,7 +149,7 @@ async function faults() {
     await wait(60)
     check(count===times.length && !engine.pushFrame({}),kind+' stopped')
   }
-  for(const kind of ['absent','blocked','failed','corrupt','hung']){
+  for(const kind of ['absent','blocked','failed','corrupt','future','ack','hung','repeated','focus','sparse','range','stats']){
     const failure=await errorOf(()=>fallback(kind))
     if(failure)check(false,kind+' '+String(failure))
   }

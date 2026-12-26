@@ -362,17 +362,42 @@ function validateCallbacks(consume, onStats, onError) {
         (onError !== undefined && typeof onError !== 'function'))
         throw new TypeError('Expected mixer callbacks');
 }
+/** Require one normalized, finite hop from either worker path. */
+function isPcm(pcm) {
+    return pcm instanceof Float32Array && pcm.length === 320 && pcm.every(x => Math.abs(x) <= 1);
+}
+/** Reject malformed snapshots before exposing any row to UI code. */
+function isStats(stats) {
+    const ids = new Set();
+    for (const s of stats) {
+        if (!s || typeof s.id !== 'string' || !s.id || ids.has(s.id))
+            return false;
+        ids.add(s.id);
+        if (![s.gain, s.rms].every(x => Number.isFinite(x) && x >= 0 && x <= 1) ||
+            !Number.isFinite(s.driftPpm) || Math.abs(s.driftPpm) > 1000 ||
+            ![s.buffered, s.missing, s.dropped, s.resets].every(x => Number.isSafeInteger(x) && x >= 0) ||
+            s.buffered > 128)
+            return false;
+    }
+    return true;
+}
 /** Check the worker envelope before delivering any buffers to callers. */
 function isBlock(block, output) {
-    if (!block || !Number.isFinite(block.time) || typeof block.speech !== 'boolean' ||
+    if (!block || !validTime(block.time) || typeof block.speech !== 'boolean' ||
         typeof block.overlap !== 'boolean' || !Array.isArray(block.channels))
         return false;
     const split = output === 'separated' && block.overlap;
     if (block.channels.length !== (split ? 2 : 1))
         return false;
-    return block.channels.every(v => v?.pcm instanceof Float32Array && v.pcm.length === 320 &&
-        v.pcm.every(x => Math.abs(x) <= 1) && (split ? typeof v.focus === 'string' && v.focus.length > 0 : v.focus === null)) &&
-        (!split || block.channels[0].focus !== block.channels[1].focus);
+    // Iteration visits holes in sparse arrays, unlike Array.every.
+    for (const channel of block.channels) {
+        if (!isPcm(channel?.pcm))
+            return false;
+        if (split ? typeof channel.focus !== 'string' || !channel.focus : channel.focus !== null)
+            return false;
+    }
+    const [a, b] = block.channels;
+    return !split || (block.speech && a.focus < b.focus);
 }
 function startWorker(config, consume, onStats, onError, recover) {
     validateCallbacks(consume, onStats, onError);
@@ -381,7 +406,8 @@ function startWorker(config, consume, onStats, onError, recover) {
     const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
     let pending = 0, stopped = false;
     let watchdog;
-    let lastOutput = performance.now();
+    let lastOutput = performance.now(), lastPoll = lastOutput;
+    let timeoutMs = 2000;
     /** Detach all handlers before terminating, including on failed startup. */
     function stop() {
         if (stopped)
@@ -402,6 +428,17 @@ function startWorker(config, consume, onStats, onError, recover) {
         else
             notify(onError, message);
     }
+    /** A closed message port is a transport failure, not a consumer exception. */
+    function acknowledge() {
+        try {
+            worker.postMessage({ ack: true });
+            return true;
+        }
+        catch (e) {
+            fail('Could not acknowledge audio: ' + String(e));
+            return false;
+        }
+    }
     worker.onerror = e => {
         e.preventDefault();
         fail(e.message || 'Audio worker failed to load or run');
@@ -419,17 +456,23 @@ function startWorker(config, consume, onStats, onError, recover) {
             return;
         }
         try {
-            if (Array.isArray(data?.stats))
+            if (Array.isArray(data?.stats) && isStats(data.stats))
                 onStats?.(data.stats);
             else if ('output' in config && isBlock(data?.block, config.output)) {
-                worker.postMessage({ ack: true });
-                lastOutput = performance.now();
+                // A future timestamp would also postpone the fallback clock indefinitely.
+                const now = performance.now();
+                if (data.block.time > now + 100)
+                    return fail('Future speech timestamp');
+                if (!acknowledge())
+                    return;
+                lastOutput = now;
+                timeoutMs = 500;
                 const receive = consume;
                 receive(data.block);
             }
-            else if ('mode' in config && data?.pcm instanceof Float32Array && data.pcm.length === 320 &&
-                Number.isFinite(data.time) && data.pcm.every(Number.isFinite)) {
-                worker.postMessage({ ack: true });
+            else if ('mode' in config && isPcm(data?.pcm) && validTime(data.time)) {
+                if (!acknowledge())
+                    return;
                 const receive = consume;
                 receive(data.pcm, data.time);
             }
@@ -446,9 +489,13 @@ function startWorker(config, consume, onStats, onError, recover) {
         // Even with no microphones the worker owes one silent block every 20 ms.
         if (recover)
             watchdog = setInterval(() => {
-                if (performance.now() - lastOutput > 2000)
+                const now = performance.now();
+                const delayed = now - lastPoll > 200;
+                lastPoll = now;
+                // Give queued messages one turn after a blocked UI resumes.
+                if (!delayed && now - lastOutput > timeoutMs)
                     fail('Audio worker stopped delivering blocks');
-            }, 250);
+            }, 100);
     }
     catch (e) {
         stop();

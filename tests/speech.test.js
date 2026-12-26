@@ -51,3 +51,25 @@ test('coherent delayed copies reinforce instead of cancelling or triggering over
     if(seq>1)assert.ok(amplitude(block.channels[0].pcm,500)>.2)
   }
 })
+
+test('separation cancels phase-shifted bleed while preserving the near tone',()=>{
+  for(const phase of [.2,1.3,-1.7]){
+    const mixer=createSpeechFusion({output:'separated',suppression:0})
+    for(const id of ['a','b'])mixer.addSource(id,16000)
+    let block
+    for(let seq=0;seq<16;seq++){
+      mixer.pushFrame(frame(seq,'a',i=>.25*tone(300,i)+.09*Math.sin(2*Math.PI*700*i/16000+phase)))
+      mixer.pushFrame(frame(seq,'b',i=>.21*tone(700,i)+.05*Math.cos(2*Math.PI*300*i/16000)))
+      block=mixer.pull(160+seq*20)
+    }
+    assert.ok(block.overlap)
+    const {pcm,focus}=block.channels[0]
+    assert.equal(focus,'a')
+    // Measure both quadratures so a phase shift alone cannot pass.
+    const level=hz=>Math.hypot(amplitude(pcm,hz),
+      pcm.reduce((sum,v,i)=>sum+v*Math.cos(2*Math.PI*hz*i/16000),0)/160)
+    assert.ok(level(300)>.23)
+    assert.ok(level(700)<.001)
+    mixer.stop()
+  }
+})
