@@ -13,7 +13,7 @@ Combine timestamped microphone streams from independent devices into 16 kHz mono
 Use Git and npm. The pinned revision ships JS and TypeScript declarations. No native build or registry release is required.
 
 ```sh
-npm install git+https://github.com/hydra-mesh/audio-fusion.git#b0d42220702e743ddea7a662a4e503a04c51381b
+npm install git+https://github.com/hydra-mesh/audio-fusion.git#4f6db19507faa3ec5aeeb3da8fda937f0fffa573
 ```
 
 ## Feed PCM in JavaScript or TypeScript
