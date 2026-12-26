@@ -2,7 +2,7 @@
 
 Combine timestamped microphone streams from independent devices into 16 kHz mono PCM in a browser. The ESM library includes a CPU mixer, an optional module worker and an AudioWorklet capture adapter. It has no production dependencies.
 
-**Experimental.** The mixer can retain simultaneous signals. Whisper missed quiet words during overlap, and adaptive gains can introduce additional recognition errors. This is not a guarantee of table-wide intelligibility. No physical phone or laptop microphone has been validated here.
+**Experimental.** For noise reduction and optional overlap separation use [the speech API](#audio-for-transcription). The original mixer can retain simultaneous signals. Whisper missed quiet words during overlap, and adaptive gains can introduce additional recognition errors. This is not a guarantee of table-wide intelligibility. No physical phone or laptop microphone has been validated here.
 
 [Open the benchmark and room demo](https://hydra-mesh.github.io/audio-fusion/) · [Words retained per speaker](docs/OVERLAP.md) · [Browser comparisons](docs/CANDIDATES.md) · [Review and two-laptop test](docs/REVIEW.md)
 
@@ -11,7 +11,7 @@ Combine timestamped microphone streams from independent devices into 16 kHz mono
 Use Git and npm. The pinned revision ships JS and TypeScript declarations. No native build or registry release is required.
 
 ```sh
-npm install git+https://github.com/hydra-mesh/audio-fusion.git#4c91d4affb3da6e7aa25fde231b9b7ab4aeee7c7
+npm install git+https://github.com/hydra-mesh/audio-fusion.git#d724919239b4f43432a9c5245f6924f1cb0ea1de
 ```
 
 ## Feed PCM in JavaScript or TypeScript
@@ -36,6 +36,41 @@ mix.stop()
 ```
 
 In a streaming application enqueue packets as they arrive. Pull every 20 ms on the mixer clock, including when a peer is silent. The example advances virtual time. Each pull returns 320 float samples starting at the requested time minus the latency. For signed PCM16 use `Int16Array.from(mono, x => Math.round(x * 32767))`.
+
+## Audio for transcription
+
+Use `createSpeechFusion()` for a cleaned mono mix, or set `output` to
+`'separated'` to receive two simultaneous estimates during detected overlap.
+Both take the same source IDs, rates and timestamped packets as the example
+above. Pull once per 20 ms, even through silence. The analysis adds 20 ms to
+the configured buffer. One extra pull drains the final block.
+
+```js
+import { createSpeechFusion } from '@hydra-mesh/audio-fusion'
+
+const audio = createSpeechFusion({ output: 'separated', latencyMs: 160 })
+audio.addSource('dm-seat', 16000)
+audio.addSource('window-seat', 16000)
+// Feed both via audio.pushFrame({ id, seq, time, pcm }) as above.
+const block = audio.pull(180)
+for (const { focus, pcm } of block.channels) {
+  console.log(block.time, focus, block.speech, block.overlap, pcm.length)
+}
+audio.stop()
+```
+
+All channels in a block share a start time in milliseconds and contain 320
+16 kHz Float32 samples. A single mix has `focus: null`. A split identifies
+each estimate by the microphone it emphasizes. **A microphone ID is not a
+speaker identity.** Preserve timestamps and focus when queuing work. Two
+similar microphone placements may yield only one stream. Keep consuming
+audio across detection changes, as speech flags can miss quiet sounds.
+
+For live delivery use `createLiveSpeechFusion({output:'mixed', onBlock, onError})`.
+It accepts the same methods as the original worker. Transports such as
+peer-network supply frames and map clocks outside the library. No network
+connection or transcription model is started. See the [signal path and
+limits](docs/SPEECH.md) and [table tests](research/table/README.md).
 
 ## Capture from a Start button
 
@@ -70,7 +105,7 @@ export async function start() {
 }
 ```
 
-No mic recording, automatic monitoring, networking or transcription is built into the core. Keep the four JS files in dist together on the same origin when serving directly. Bundlers must preserve the module-relative worker and worklet URLs. See [the demo](demo/README.md) for the peer-network adapter, service exposure and local relay checks.
+No mic recording, automatic monitoring, networking or transcription is built into the core. Keep all JS files in dist together on the same origin when serving directly. Bundlers must preserve the module-relative worker and worklet URLs. See [the demo](demo/README.md) for the peer-network adapter, service exposure and local relay checks.
 
 ## Develop
 
