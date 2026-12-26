@@ -177,6 +177,29 @@ function distinct(a, b, ratio) {
     }
     return Math.min(left / (a.energy + 1e-8), right / (b.energy + 1e-8));
 }
+/** Reject apparent dominance caused by a delayed, low-pass copy of a bright signal. */
+function filteredCopy(a, b, lag, correlation) {
+    if (correlation < .45)
+        return false;
+    let ax = 0, ay = 0, bx = 0, by = 0;
+    for (let k = 7; k <= 240; k++) {
+        ax += a.power[k];
+        ay += k * a.power[k];
+        bx += b.power[k];
+        by += k * b.power[k];
+    }
+    // A shift in spectral centroid alone can also be two different voices.
+    if (ay * bx <= 1.5 * by * ax)
+        return false;
+    let aa = 0, ab = 0, bb = 0;
+    for (let i = 81; i < 2 * hop - 80; i++) {
+        const x = a.samples[i] - .95 * a.samples[i - 1], y = b.samples[i + lag] - .95 * b.samples[i + lag - 1];
+        aa += x * x;
+        ab += x * y;
+        bb += y * y;
+    }
+    return ab < (correlation - .2) * Math.sqrt(aa * bb + 1e-16);
+}
 /** Reconstruct real samples by sine-window overlap-add, retaining one hop. */
 class Synthesis {
     x = vector(size);
@@ -349,24 +372,36 @@ export class SpeechProcessor {
         else if (this.talking)
             this.talking--;
         let other, best = .29;
-        let shared = false;
+        let shared = false, support = 0;
+        // Screen only new splits. Preserve evidence that sustains an active pair.
+        const checkCopies = !this.pair && this.options.separation === 'hybrid' && sources.length >= 3;
         const aligned = sources.map(source => {
             if (source === main)
-                return { source, lag: 0 };
+                return { source, lag: 0, correlation: 1, offset: 0 };
             const { lag, correlation } = match(main, source);
+            if (checkCopies && source.voiced && correlation > .6)
+                support++;
             if (this.options.separation === 'hybrid' && main.periodic && source.voiced && correlation > .88) {
                 shared = true;
                 source.calibrate();
             }
-            if (this.talking && main.voiced && source.voiced && correlation < .83) {
-                const score = distinct(main, source, this.options.dominance);
-                if (score > best) {
-                    best = score;
-                    other = source;
-                }
-            }
-            return { source, lag: correlation > .62 ? lag : 0 };
+            return { source, lag: correlation > .62 ? lag : 0, correlation, offset: lag };
         });
+        if (this.talking && main.voiced) {
+            for (const { source, correlation, offset } of aligned) {
+                if (!source.voiced || correlation >= .83)
+                    continue;
+                const score = distinct(main, source, this.options.dominance);
+                if (score <= best)
+                    continue;
+                // A third voiced input must independently corroborate the main arrival.
+                const corroborated = support > (correlation > .6 ? 1 : 0);
+                if (corroborated && filteredCopy(main, source, offset, correlation))
+                    continue;
+                best = score;
+                other = source;
+            }
+        }
         if (shared)
             main.calibrate();
         // A held pair cannot carry a solo voice on a different microphone.

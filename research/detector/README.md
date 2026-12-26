@@ -17,6 +17,7 @@ such as `old/dist dist=hybrid`. Both corpora load offline from the pinned
 * Hall uses the two `fleurs-dutch` clips with roles exchanged on the second
   take. Four virtual microphones receive different echoes and frequency
   responses. This challenges the detector with multiple views of one voice.
+* Alternate uses four microphones with different gains, delays, filtering and noise seed. It pairs recordings within each language from the smoke set. It helped select the final guard, so this is a regression case rather than independent validation.
 * The soft and loud dry signals target RMS 0.025 and 0.065. Near starts them
   40 ms apart. Staggered starts them 1.6 s apart with more bleed and noise.
   Solo keeps just the soft signal. Noise uses deterministic hiss and a
@@ -41,13 +42,33 @@ active frames of solo takes. Lower is better for inactive and false columns.
 | Check | Mask | 2419/2467 | 249/1083 | 750/910 | 199/910 | 0/647 |
 | Check | Hybrid | 2424/2467 | 261/1083 | 782/910 | 214/910 | 0/647 |
 | Hall | Mask | 851/877 | 93/779 | 130/249 | 28/416 | 0/212 |
-| Hall | Hybrid | 867/877 | 120/779 | 134/249 | 59/416 | 34/212 |
+| Hall | Hybrid | 867/877 | 120/779 | 134/249 | 28/416 | 6/212 |
+| Alternate | Mask | 4260/4538 | 341/1761 | 767/1531 | 120/2058 | 0/949 |
+| Alternate | Hybrid | 4291/4538 | 366/1761 | 891/1531 | 162/2058 | 53/949 |
 
-Both modes returned zero speech flags across 2,229 noise-only frames.
+Both modes returned zero speech flags across 3,833 noise-only frames.
 The near and staggered breakdown is in [counts.txt](counts.txt).
-In the four-mic room the hybrid gain increase buys just four extra
-overlap hits and introduces 34 false splits on the isolated soft voice.
-The default mask is safer there. Do not treat focus as speaker identity.
+## Screening filtered copies
+
+Compare against 176fd4a by exporting its distribution into a temporary directory.
+The new runner exercises both versions on identical inputs.
+
+```sh
+previous=$(mktemp -d)
+git archive 176fd4a dist package.json | tar -xf - -C "$previous"
+node research/detector/check.mjs "$previous/dist=hybrid" dist=hybrid
+```
+
+With the same 134/249 hall overlap hits, false splits during single-active
+frames in paired takes fell from 59 to 28 of 416. Isolated soft speech fell
+from 34 to 6 false splits in 212 frames. Checking filtered copies during
+an active split also lost three overlap hits in Alternate. Checking only at
+onset kept all 891 previous hits there. Alternate's 53 false solo splits
+remain. The default mask is safer for a single voice in these scenes.
+
+The [live replay](../live) produced byte-identical hybrid audio and
+routing flags on all four cases, including the solo controls. There is
+no measured improvement in recognized words from this guard.
 
 ## Rejected detector experiments
 
