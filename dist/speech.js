@@ -51,13 +51,22 @@ class Spectrum {
     energy = 0;
     voiced = false;
     periodic = false;
-    constructor(id, resets) {
+    // Only separated output may need to synthesize the previous hop with a new mask.
+    previous;
+    constructor(id, resets, separated) {
         this.id = id;
         this.resets = resets;
+        if (separated)
+            this.previous = { x: vector(bins), y: vector(bins), power: vector(bins) };
     }
     /** Use the previous and current packets to analyze one 40 ms window. */
     update(input, strength) {
         const { samples, x, y, power, floor, tail } = this;
+        if (this.previous) {
+            this.previous.x.set(x.subarray(0, bins));
+            this.previous.y.set(y.subarray(0, bins));
+            this.previous.power.set(power);
+        }
         samples.copyWithin(0, hop);
         if (input.gain)
             samples.set(input.block, hop);
@@ -194,7 +203,7 @@ function isolate(out, a, b) {
         out.x[k] = a.x[k] * gain;
         out.y[k] = a.y[k] * gain;
     }
-    return { focus: a.id, pcm: out.emit() };
+    return out.emit();
 }
 /** Resolve defaults once, before allocating a worker or signal state. */
 export function speechSettings(options) {
@@ -255,7 +264,7 @@ export class SpeechProcessor {
         const sources = inputs.map(input => {
             let s = this.spectra.get(input.id);
             if (!s) {
-                s = new Spectrum(input.id, input.resets);
+                s = new Spectrum(input.id, input.resets, this.options.output === 'separated');
                 this.spectra.set(input.id, s);
             }
             s.update(input, this.options.suppression);
@@ -280,15 +289,19 @@ export class SpeechProcessor {
             }
             return { source, lag: correlation > .62 ? lag : 0 };
         });
+        // A held pair cannot carry a solo voice on a different microphone.
+        const outsidePair = main && main.energy > 0 && !this.pair?.includes(main);
         if (other) {
             const a = main, b = other;
             this.pair = a.id < b.id ? [a, b] : [b, a];
             this.hang = 17;
         }
-        else if (this.hang)
+        else if (this.hang && !outsidePair)
             this.hang--;
-        else
+        else {
+            this.hang = 0;
             this.pair = undefined;
+        }
         const pcm = combine(this.mixed, aligned);
         const base = { time: time - 20, speech: this.talking > 0 || !!this.pair, overlap: !!this.pair };
         if (this.options.output === 'separated' && this.pair) {
@@ -297,9 +310,12 @@ export class SpeechProcessor {
                 let state = this.split.get(x.id);
                 if (!state) {
                     state = new Synthesis();
+                    // The first half of this block needs the preceding window's tail.
+                    if (x.previous && y.previous)
+                        isolate(state, x.previous, y.previous);
                     this.split.set(x.id, state);
                 }
-                return isolate(state, x, y);
+                return { focus: x.id, pcm: isolate(state, x, y) };
             };
             const channels = [render(a, b), render(b, a)];
             for (const id of this.split.keys())
