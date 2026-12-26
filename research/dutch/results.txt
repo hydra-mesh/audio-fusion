@@ -1,0 +1,64 @@
+0 A binnenlandse waterwegen kunnen een goede vakantiebestemming zijn B in geen van die gevallen kwam het succes uit de lucht vallen
+0 both active, flagged 106 79
+1 A bij commerciële distributie spreken we over een sector vol tegenstellingen B dat vond ik erg raar het was ongetwijfeld oneerlijk
+1 both active, flagged 92 75
+2 A mira pakt haar zilveren dolk en opent de poort B wacht ik cast shield
+2 both active, flagged 37 27
+3 A de draak valt arwen aan met een vuurbal B ik rol zeventien twaalf schade
+3 both active, flagged 66 52
+0 | both | mic | A | 4/7 | binnenlandse kunnen vakantiebestemming zijn | Binnenlandse waterwege kunnen groede vakantiebestemming zijn.
+0 | both | mic | B | 4/12 | succes uit de vallen | Bremsenen, want er komt een succes uit de rug te vallen.
+0 | both | equal | A | 4/7 | kunnen goede vakantiebestemming zijn | binnen onze waterwege kunnen goede vakantiebestemming zijn.
+0 | both | equal | B | 0/12 | - | binnen onze waterwege kunnen goede vakantiebestemming zijn.
+0 | both | adaptive | A | 3/7 | kunnen goede zijn | binnen onze waterwege kunnen goede vakantieverstemming zijn.
+0 | both | adaptive | B | 0/12 | - | binnen onze waterwege kunnen goede vakantieverstemming zijn.
+0 | both | mixed | A | 5/7 | binnenlandse waterwegen kunnen vakantiebestemming zijn | Binnenlandse waterwegen kunnen goed de vakantiebestemming zijn.
+0 | both | mixed | B | 1/12 | de | Binnenlandse waterwegen kunnen goed de vakantiebestemming zijn.
+0 | both | split | A | 3/7 | kunnen vakantiebestemming zijn | Binnen en onze waterwege kunnen goed de vakantiebestemming zijn.
+0 | both | split | B | 7/12 | in van die gevallen het succes uit | Ik ben er al aan het in van die gevallen, kom het succes uit.
+0 | solo | mic | A | 4/7 | binnenlandse kunnen vakantiebestemming zijn | Binnenlandse waterwege kunnen groede vakantiebestemming zijn.
+0 | solo | split | A | 4/7 | binnenlandse kunnen vakantiebestemming zijn | Binnenlandse waterwege kunnen goed de vakantiebestemming zijn.
+0 | solo | mic | B | 10/12 | in geen van die gevallen kwam het succes uit de | In geen van die gevallen kwam het succes uit de luchtvallen.
+0 | solo | split | B | 10/12 | in geen van die gevallen kwam het succes uit de | In geen van die gevallen kwam het succes uit de luchtvallen.
+1 | both | mic | A | 5/10 | bij we over een tegenstellingen | Bij commercialen die strijdocities spelen we over een sectorvol tegenstellingen.
+1 | both | mic | B | 1/9 | ik | Ben ik omhele die staat 20 jaar schraaklopen, op een centrum bij een vrije om je neer.
+1 | both | equal | A | 3/10 | bij over tegenstellingen | Bij kommerzeren die stresspussier spelt over het centrum uit tegenstellingen.
+1 | both | equal | B | 1/9 | het | Bij kommerzeren die stresspussier spelt over het centrum uit tegenstellingen.
+1 | both | adaptive | A | 4/10 | bij over een tegenstellingen | Bij kommerzeren die stiften z'n situatie over het centrum bij een tegenstellingen.
+1 | both | adaptive | B | 1/9 | het | Bij kommerzeren die stiften z'n situatie over het centrum bij een tegenstellingen.
+1 | both | mixed | A | 3/10 | bij over sector | Bij commercialen die stressbussie spelt er over het sector van tegen slalingen.
+1 | both | mixed | B | 1/9 | het | Bij commercialen die stressbussie spelt er over het sector van tegen slalingen.
+1 | both | split | A | 6/10 | bij we over sector vol tegenstellingen | Bij commerciale distribuzie spijt we over het sector of vol tegenstellingen.
+1 | both | split | B | 0/9 | - | Welkom bijzielen die stadswondige erv.
+1 | solo | mic | A | 5/10 | bij we over een tegenstellingen | Bij commerciale distribuzie speken we over een sectorvol tegenstellingen.
+1 | solo | split | A | 6/10 | bij spreken we over een tegenstellingen | Bij commerciale distribuicy spreken we over een sectorvol tegenstellingen.
+1 | solo | mic | B | 3/9 | dat was ongetwijfeld | Dat was ongetwijfeld oningenlijk.
+1 | solo | split | B | 3/9 | dat was ongetwijfeld | Dat was ongetwijfeld oningen.
+2 | both | mic | A | 1/9 | poort | Mirapat had ziel met een walk in boven te poort.
+2 | both | mic | B | 0/4 | - | Meraa-papak-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap-pap
+2 | both | equal | A | 2/9 | haar en | Mirapat, haar liumen en vlok in boven te behoord.
+2 | both | equal | B | 0/4 | - | Mirapat, haar liumen en vlok in boven te behoord.
+2 | both | adaptive | A | 0/9 | - | Mirapat had nu even vlog in boven te vol.
+2 | both | adaptive | B | 0/4 | - | Mirapat had nu even vlog in boven te vol.
+2 | both | mixed | A | 0/9 | - | Mirapapap, Léuwe van Dopp, Involkanteport.
+2 | both | mixed | B | 0/4 | - | Mirapapap, Léuwe van Dopp, Involkanteport.
+2 | both | split | A | 4/9 | haar dolk en de | Mirapapap, haar lelweren dolk, en volkent de bood.
+2 | both | split | B | 0/4 | - | Mirapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapapap
+2 | solo | mic | A | 1/9 | haar | Mirapakt haar zielmerendolk in boven te bood.
+2 | solo | split | A | 3/9 | haar zilveren dolk | Mirapakt haar zilveren dolk in boven te bood.
+2 | solo | mic | B | 2/4 | ik shield | Wat, ik kast shield.
+2 | solo | split | B | 1/4 | ik | Wat, ik kast keel!
+3 | both | mic | A | 1/8 | met | Je hebt halkmauwtime en met en uw mauw.
+3 | both | mic | B | 0/5 | - | En dan gaan we gewoon even doen.
+3 | both | equal | A | 2/8 | met een | Je taakt wel tijd met een muur.
+3 | both | equal | B | 0/5 | - | Je taakt wel tijd met een muur.
+3 | both | adaptive | A | 2/8 | met een | Je taakt wel taakt met een liefst.
+3 | both | adaptive | B | 0/5 | - | Je taakt wel taakt met een liefst.
+3 | both | mixed | A | 2/8 | met een | Je taakt wel taag met een boven.
+3 | both | mixed | B | 0/5 | - | Je taakt wel taag met een boven.
+3 | both | split | A | 2/8 | met een | Je taakt meultaan met een boer meeld.
+3 | both | split | B | 0/5 | - | De taak is vol mee met die smaaldschang.
+3 | solo | mic | A | 2/8 | met een | Je hebt een hack in wel time en met een route wel.
+3 | solo | split | A | 2/8 | de met | De tak, mel, ta, en met en ru, mel.
+3 | solo | mic | B | 2/5 | ik rol | Ik rol meem een gin, smauwstagen.
+3 | solo | split | B | 0/5 | - | Dit vorm neemt je een tijn mauwst.

@@ -1,0 +1,32 @@
+2 A mira pakt haar zilveren dolk en opent de poort B wacht ik cast shield
+2 both active, flagged 48 44
+3 A de draak valt arwen aan met een vuurbal B ik rol zeventien twaalf schade
+3 both active, flagged 35 35
+2 | both | mic | A | 5/9 | mira pakt haar en poort | Mira pakt haar zilverdeok en open te poort.
+2 | both | mic | B | 1/4 | ik | Wat, ik ga schild.
+2 | both | equal | A | 1/9 | en | Mirapakt haarzelf redog en over te poot.
+2 | both | equal | B | 0/4 | - | Mirapakt haarzelf redog en over te poot.
+2 | both | adaptive | A | 1/9 | en | Mirapakzaa zielvredoel en open te pot.
+2 | both | adaptive | B | 0/4 | - | Mirapakzaa zielvredoel en open te pot.
+2 | both | mixed | A | 2/9 | haar de | Mirapakt haar zilverdoorken ook aan de port.
+2 | both | mixed | B | 0/4 | - | Mirapakt haar zilverdoorken ook aan de port.
+2 | both | split | A | 2/9 | haar en | Mirapakt haar zilveredulk en open te port.
+2 | both | split | B | 0/4 | - | Mira pakte.
+2 | solo | mic | A | 2/9 | haar en | Mirapakt haar zilverdeok en open te port.
+2 | solo | split | A | 2/9 | haar en | Mirapakt haar zilverdeok en open te port.
+2 | solo | mic | B | 3/4 | wacht ik shield | Wacht ik als shield.
+2 | solo | split | B | 3/4 | wacht ik shield | Wacht ik als shield.
+3 | both | mic | A | 6/8 | de draak valt arwen aan met | De draak valt Arwen aan met het vubel.
+3 | both | mic | B | 1/5 | schade | De draak valt overal om 12 schade.
+3 | both | equal | A | 4/8 | de valt aan met | De draag valt over aan met de puwbal.
+3 | both | equal | B | 0/5 | - | De draag valt over aan met de puwbal.
+3 | both | adaptive | A | 3/8 | de valt aan | De drag valt over aan het puw om.
+3 | both | adaptive | B | 0/5 | - | De drag valt over aan het puw om.
+3 | both | mixed | A | 3/8 | de aan met | De draakpaalt over aan met de tuurbal.
+3 | both | mixed | B | 0/5 | - | De draakpaalt over aan met de tuurbal.
+3 | both | split | A | 7/8 | de draak valt arwen aan met vuurbal | De draak valt Arwen aan met de vuurbal.
+3 | both | split | B | 2/5 | ik schade | De draak ik rozeerdie, zou schade.
+3 | solo | mic | A | 8/8 | de draak valt arwen aan met een vuurbal | De draak valt Arwen aan met een vuurbal.
+3 | solo | split | A | 5/8 | de draak valt aan met | De draak valt alweer aan met de voetbal.
+3 | solo | mic | B | 3/5 | ik rol schade | Ik rol 17 12 schade.
+3 | solo | split | B | 3/5 | ik rol schade | Ik rol ze even die, zou schade.

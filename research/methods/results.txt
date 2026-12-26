@@ -1,0 +1,144 @@
+table1 A i turn up the earth by way of pastime B we lay still and did not talk overlap_samples 18240
+input table1 both 59cce019f3b0ab407bdb57179dc4b8c57c5bb9dd2f3608ffad6f0b4f8ac16829
+input table1 soloB 9162a43c6920332b5c6daae92676bbae0ac7c1a99bd6960acc68e370a609c40b
+table1 | mic | A | 5.13 | 0 | 7/9 | i turn up the earth by of | i turn up the earth by away of past time.
+table1 | mic | B | 0.87 | 0 | 2/7 | and talk | i'm late, go and go and talk.
+table1 | equal | A | 1.75 | 0 | 7/9 | i turn up the earth by of | i turn up the earth by away of the last time.
+table1 | equal | B | -9.17 | 0 | 0/7 | - | i turn up the earth by away of the last time.
+table1 | adaptive | A | 0.73 | 0 | 7/9 | i turn up the earth by of | i turn up the earth by away of the last time.
+table1 | adaptive | B | -7.71 | 0 | 0/7 | - | i turn up the earth by away of the last time.
+table1 | split | A | 5.28 | 0 | 6/9 | i turn the earth by of | i turn off the earth by away of past time.
+table1 | split | B | 2.54 | 0 | 3/7 | did not talk | the wait until i did not talk.
+table1 | recursive | A | 5.40 | 0 | 8/9 | i turn up the earth by way of | i turn up the earth by a way of past time.
+table1 | recursive | B | 2.05 | 0 | 1/7 | not | glazed gel ended not top.
+table1 | auxiva | A | -13.11 | 0 | 0/9 | - | [laughter]
+table1 | auxiva | B | -9.28 | 0 | 0/7 | - | i turn up the earth by away of packed time.
+table1 | wpe | A | 4.58 | 0 | 7/9 | i turn the earth by way of | i turn off the earth by a way of past time.
+table1 | wpe | B | 0.30 | 0 | 2/7 | and talk | i'm late, go and get my talk.
+table1 | mvdr | A | 5.42 | 0 | 8/9 | i turn up the earth by way of | i turn up the earth by a way of past time.
+table1 | mvdr | B | 2.01 | 0 | 1/7 | not | glazed gel ended not top.
+table1 | mwf | A | 5.39 | 0 | 8/9 | i turn up the earth by way of | i turn up the earth by a way of past time.
+table1 | mwf | B | 2.31 | 0 | 2/7 | not talk | the late bill ended not talk.
+table1 | calibrated | A | 5.41 | 0 | 8/9 | i turn up the earth by way of | i turn up the earth by a way of past time.
+table1 | calibrated | B | 2.04 | 0 | 1/7 | not | glazed gel ended not top.
+table1 | hybrid | A | 4.87 | 0 | 8/9 | i turn up the earth by way of | i turn up the earth by a way of past time.
+table1 | hybrid | B | 1.88 | 0 | 4/7 | and did not talk | late bill and did not talk.
+table1 | mic | soloB | - | 0 | 1/7 | not | the lace gel ended not top.
+table1 | equal | soloB | - | 0 | 1/7 | talk | lave bill ended night talk.
+table1 | adaptive | soloB | - | 0 | 4/7 | and did not talk | lave the bill and did not talk.
+table1 | split | soloB | - | 0 | 4/7 | and did not talk | lace bill and did not talk.
+table1 | recursive | soloB | - | 0 | 4/7 | and did not talk | laced jill and did not talk.
+table1 | auxiva | soloB | - | 0 | 7/7 | we lay still and did not talk | we lay still and did not talk.
+table1 | wpe | soloB | - | 0 | 1/7 | not | lace bill ended not top.
+table1 | mvdr | soloB | - | 0 | 4/7 | and did not talk | laced jill and did not talk.
+table1 | mwf | soloB | - | 0 | 4/7 | and did not talk | laced jill and did not talk.
+table1 | calibrated | soloB | - | 0 | 4/7 | and did not talk | laced jill and did not talk.
+table1 | hybrid | soloB | - | 0 | 4/7 | and did not talk | lacedo and did not talk.
+table4 A i also offered to help your brother to escape but he would not go B illustration long pepper overlap_samples 20480
+input table4 both ace1d9a18071ac84607b720ec0424f17df6dd5994ab7ad4a53916699a67b5fb4
+input table4 soloB c25218f2a6e99a7e304f228f4d5c61a0d01099c8916f424b1b1da0066b60c4b6
+table4 | mic | A | 0.78 | 0 | 14/14 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+table4 | mic | B | -3.74 | 0 | 2/3 | illustration long | illustration long pepticec.
+table4 | equal | A | -1.38 | 0 | 11/14 | i also offered to help escape but he would not go | i also offered to help one kind of escape, but he would not go.
+table4 | equal | B | -10.07 | 0 | 0/3 | - | i also offered to help one kind of escape, but he would not go.
+table4 | adaptive | A | -2.77 | 0 | 10/14 | i to to help escape but he would not go | i always wanted to help mom to kind of escape but he would not go.
+table4 | adaptive | B | -8.15 | 0 | 0/3 | - | i always wanted to help mom to kind of escape but he would not go.
+table4 | split | A | 0.77 | 0 | 14/14 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+table4 | split | B | -3.03 | 0 | 3/3 | illustration long pepper | illustration long pepper. but he would not go
+table4 | recursive | A | 0.68 | 0 | 14/14 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+table4 | recursive | B | -3.11 | 0 | 3/3 | illustration long pepper | illustration, long pepper.
+table4 | auxiva | A | -9.24 | 0 | 1/14 | i | i
+table4 | auxiva | B | -7.39 | 0 | 0/3 | - | i also want you to help your mother to escape, but he would not do.
+table4 | wpe | A | 0.42 | 0 | 14/14 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+table4 | wpe | B | -4.04 | 0 | 2/3 | illustration long | illustration long past sleep
+table4 | mvdr | A | 0.70 | 0 | 14/14 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+table4 | mvdr | B | -3.10 | 0 | 3/3 | illustration long pepper | illustration, long pepper.
+table4 | mwf | A | 0.78 | 0 | 14/14 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+table4 | mwf | B | -2.94 | 0 | 3/3 | illustration long pepper | illustration, long pepper.
+table4 | calibrated | A | 0.62 | 0 | 14/14 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+table4 | calibrated | B | -3.02 | 0 | 3/3 | illustration long pepper | illustration, long pepper.
+table4 | hybrid | A | 0.23 | 0 | 14/14 | i also offered to to help your brother escape but he would not go | i also offered to help your brother to escape, but he would not go.
+table4 | hybrid | B | -3.18 | 0 | 2/3 | illustration long | illustration, long peppermint.
+table4 | mic | soloB | - | 0 | 3/3 | illustration long pepper | illustration, long pepper.
+table4 | equal | soloB | - | 0 | 3/3 | illustration long pepper | illustration, long pepper.
+table4 | adaptive | soloB | - | 0 | 2/3 | illustration long | illustration, long cover.
+table4 | split | soloB | - | 0 | 3/3 | illustration long pepper | illustration, long pepper.
+table4 | recursive | soloB | - | 0 | 3/3 | illustration long pepper | illustration, long pepper.
+table4 | auxiva | soloB | - | 0 | 3/3 | illustration long pepper | illustration, long pepper.
+table4 | wpe | soloB | - | 0 | 3/3 | illustration long pepper | illustration, long pepper.
+table4 | mvdr | soloB | - | 0 | 3/3 | illustration long pepper | illustration, long pepper.
+table4 | mwf | soloB | - | 0 | 3/3 | illustration long pepper | illustration, long pepper.
+table4 | calibrated | soloB | - | 0 | 3/3 | illustration long pepper | illustration, long pepper.
+table4 | hybrid | soloB | - | 0 | 3/3 | illustration long pepper | illustration, long pepper.
+low1 A and he walked immediately out of the apartment by another door B how now traitor exclaimed don quixote overlap_samples 37120
+input low1 both 1e8ad616602dd35d7c3ed9de1664d1a135cf761a92b101b968e04255a58f5575
+input low1 soloB e57b47441871eb392ead17e3b693949630e0068855a0110e6b7ae230be83a1c3
+low1 | mic | A | 1.95 | 0 | 11/11 | and he walked immediately out of the apartment by another door | and he walked immediately out of the apartment by another door.
+low1 | mic | B | -0.56 | 0 | 0/6 | - | and a walk oh we get right here if you possibly might adore.
+low1 | equal | A | -0.41 | 0 | 5/11 | and of by another door | and walk in media reality of parchment by another door.
+low1 | equal | B | -8.09 | 0 | 0/6 | - | and walk in media reality of parchment by another door.
+low1 | adaptive | A | -1.60 | 0 | 4/11 | and of the door | and walk in the beach at reality of caution in the end of the door.
+low1 | adaptive | B | -6.23 | 0 | 0/6 | - | and walk in the beach at reality of caution in the end of the door.
+low1 | split | A | 3.21 | 0 | 11/11 | and he walked immediately out of the apartment by another door | and he walked immediately out of the apartment by another door.
+low1 | split | B | 1.28 | 0 | 0/6 | - | and a new old stranger explained during the viewer.
+low1 | recursive | A | 1.76 | 4 | 11/11 | and he walked immediately out of the apartment by another door | and he walked immediately out of the apartment by another door.
+low1 | recursive | B | 1.07 | 0 | 2/6 | how traitor | how long old traitor did you explain during the day?
+low1 | auxiva | A | -10.70 | 0 | 4/11 | and out the door | and the ones that we ate re-out a few questions that we ended the door.
+low1 | auxiva | B | -3.45 | 0 | 0/6 | - | and a walk on media reality personally by an outdoor team.
+low1 | wpe | A | 2.62 | 1 | 11/11 | and he walked immediately out of the apartment by another door | and he walked immediately out of the apartment by another door.
+low1 | wpe | B | -0.69 | 0 | 2/6 | now don | and i want to read it right now if you personally don't adore it.
+low1 | mvdr | A | 1.81 | 4 | 11/11 | and he walked immediately out of the apartment by another door | and he walked immediately out of the apartment by another door.
+low1 | mvdr | B | 1.06 | 0 | 2/6 | how traitor | how long old traitor did he explain during the morning?
+low1 | mwf | A | 2.45 | 1 | 11/11 | and he walked immediately out of the apartment by another door | and he walked immediately out of the apartment by another door.
+low1 | mwf | B | 2.28 | 0 | 1/6 | how | how old rachel explained during the glutea?
+low1 | calibrated | A | 1.59 | 0 | 11/11 | and he walked immediately out of the apartment by another door | and he walked immediately out of the apartment by another door.
+low1 | calibrated | B | 1.15 | 0 | 2/6 | how traitor | how long old traitor did he explain during the morning?
+low1 | hybrid | A | 2.99 | 0 | 11/11 | and he walked immediately out of the apartment by another door | and he walked immediately out of the apartment by another door.
+low1 | hybrid | B | 2.44 | 0 | 2/6 | how traitor | how old traitor explained during the pure day.
+low1 | mic | soloB | - | 0 | 1/6 | how | how long long?
+low1 | equal | soloB | - | 0 | 2/6 | how traitor | how old traitor is brave going to your grave?
+low1 | adaptive | soloB | - | 0 | 2/6 | how traitor | how old traitor is brave going to your death?
+low1 | split | soloB | - | 0 | 2/6 | how traitor | how the known traitor explains the new deal of hate.
+low1 | recursive | soloB | - | 0 | 2/6 | how traitor | how long traitor had explained during your day?
+low1 | auxiva | soloB | - | 0 | 2/6 | traitor don | pone-oh traitor, explain, don't make your data.
+low1 | wpe | soloB | - | 0 | 2/6 | how traitor | how no traitor explained during the old day.
+low1 | mvdr | soloB | - | 0 | 2/6 | how traitor | how long traitor had explained during your day?
+low1 | mwf | soloB | - | 0 | 1/6 | how | how long long?
+low1 | calibrated | soloB | - | 0 | 2/6 | how traitor | how long traitor did you take?
+low1 | hybrid | soloB | - | 0 | 2/6 | how traitor | how long traitor did you take?
+low2 A and beat on the bars with white and sweating hands B i could not love thee dear so much loved i not honor more overlap_samples 36480
+input low2 both dbd59ff00cabb80c5b3a2979fe228e59cb2d57e6868863e56cfd9cefb7686a92
+input low2 soloB f6586210bb6779a2105d98f4c8b66fcc151fcdfcb0c6fc17c534a3f0bc804dca
+low2 | mic | A | -7.60 | 0 | 8/10 | and and beat on the bars with white | and beat on the bars with white and swing.
+low2 | mic | B | 0.96 | 0 | 7/13 | i i not love so much more | i put the knot on right here so much. love that i'm not on or more.
+low2 | equal | A | -10.88 | 0 | 5/10 | and beat on the white | and beat on the bar of white swaggy.
+low2 | equal | B | -6.36 | 0 | 0/13 | - | and beat on the bar of white swaggy.
+low2 | adaptive | A | -12.80 | 0 | 5/10 | and beat on the white | and beat on the borrowed white swag guy not on her more
+low2 | adaptive | B | -4.52 | 0 | 2/13 | not more | and beat on the borrowed white swag guy not on her more
+low2 | split | A | -6.07 | 0 | 8/10 | and and beat on the bars with white | and beat on the bars with white and swing hang.
+low2 | split | B | 2.61 | 0 | 9/13 | i i could not not love so much more | i could not love me here so much, i love that i'm not on her more.
+low2 | recursive | A | -6.62 | 0 | 9/10 | and and beat on the bars with white hands | and beat on the bars with white and swing hands.
+low2 | recursive | B | 3.07 | 0 | 8/13 | i i not not love so much more | i put not lovely here so much. love that i'm not on her more.
+low2 | auxiva | A | -6.40 | 0 | 9/10 | and and beat on the bars with white hands | and beat on the bars with white and swing hands.
+low2 | auxiva | B | 2.25 | 0 | 5/13 | i not so much more | i think that's what we hear so much. that guy not on her more.
+low2 | wpe | A | -7.02 | 0 | 8/10 | and and beat on the bars with white | and beat on the bars with white and swaying.
+low2 | wpe | B | 1.48 | 0 | 8/13 | i i not not love so much more | i've been not lonely here so much. love that i'm not on her more.
+low2 | mvdr | A | -6.94 | 0 | 9/10 | and and beat on the bars with white hands | and beat on the bars with white and swing hands.
+low2 | mvdr | B | 3.08 | 0 | 8/13 | i i not not love so much more | i put not lovely here so much. love that i'm not on her more.
+low2 | mwf | A | -7.07 | 0 | 9/10 | and and beat on the bars with white hands | and beat on the bars with white and swaying hands.
+low2 | mwf | B | 4.53 | 0 | 7/13 | i i not not so much more | i put not left these ears so much that i'm not on or more.
+low2 | calibrated | A | -6.89 | 0 | 9/10 | and and beat on the bars with white hands | and beat on the bars with white and swing hands.
+low2 | calibrated | B | 3.14 | 0 | 8/13 | i i not not love so much more | i put not lovely here so much. love that i'm not on her more.
+low2 | hybrid | A | -6.12 | 0 | 10/10 | and and beat on the bars with white sweating hands | and beat on the bars with white and sweating hands.
+low2 | hybrid | B | 6.10 | 0 | 9/13 | i i could not not so much honor more | i could not let me hear so much that i not honor more.
+low2 | mic | soloB | - | 0 | 9/13 | i i could not not love so much more | i could not love these ears so much. love that i'm not on her more.
+low2 | equal | soloB | - | 0 | 9/13 | i i could not not love so much more | i could not love these ears so much, but that i'm not on her more.
+low2 | adaptive | soloB | - | 0 | 9/13 | i i could not not love so much more | i could not love these ears so much, but that i'm not on her more.
+low2 | split | soloB | - | 0 | 9/13 | i i could not not love so much more | i could not love these ears so much, love that i'm not on her more.
+low2 | recursive | soloB | - | 0 | 8/13 | i could not not so much honor more | i could not let three beers so much, let thy not honor more.
+low2 | auxiva | soloB | - | 0 | 9/13 | i could not not love so much honor more | i could not let the adheres so much. love guy, not honor more.
+low2 | wpe | soloB | - | 0 | 10/13 | i i could not not love so much honor more | i could not love these ears so much. love i not honor more.
+low2 | mvdr | soloB | - | 0 | 9/13 | i i could not not love so much more | i could not love these ears so much, love that i'm not on her more.
+low2 | mwf | soloB | - | 0 | 9/13 | i i could not not love so much more | i could not love these ears so much, love that i'm not on her more.
+low2 | calibrated | soloB | - | 0 | 9/13 | i i could not not love so much more | i could not love these ears so much, love that i'm not on her more.
+low2 | hybrid | soloB | - | 0 | 10/13 | i i could not not love so much honor more | i could not love these ears so much. love i not honor more.

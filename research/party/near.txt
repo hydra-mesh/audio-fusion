@@ -1,0 +1,24 @@
+4-0-both | 0 | 5/7 | behind the iron gate attack | behind the iron gate to the will attack
+4-0-solo | 0 | 5/7 | behind the iron gate attack | behind the iron gate to will attack
+4-1-both | 1 | 1/3 | i | but i'm gonna make you do well, machag.
+4-1-solo | 1 | 1/3 | i | i can't see.
+4-2-both | 1 | 2/5 | for damage | for all four damage we must manage.
+4-2-solo | 1 | 1/5 | with | row and foreknowledge with a manage
+4-3-both | 0 | 0/4 | - | [blank_audio]
+4-3-solo | 0 | 0/4 | - | [inaudible]
+8-0-both | 0 | 9/10 | stables and other offices another side of the square | stables and other offices occupy another side of the square.
+8-0-solo | 0 | 9/10 | stables and other offices another side of the square | stables and other offices occupy another side of the square.
+8-1-both | 1 | 0/10 | - | stables and other options.
+8-1-solo | 1 | 6/10 | he had a national army church | he had never a national army, more than all good on church.
+8-2-both | 2 | 0/13 | - | this glad road bar is coming. it's not in nature.
+8-2-solo | 2 | 8/13 | rode rode by up and told him something | his bladder rode by and superior rode up and told him something.
+8-3-both | 2 | 4/7 | is not in nature | this glad road bar is coming. it's not in nature.
+8-3-solo | 2 | 7/7 | such perfect completeness is not in nature | such perfect completeness is not in nature.
+8-4-both | 3 | 11/11 | but in the cause of science men are expected to suffer | but in the cause of science men are expected to suffer.
+8-4-solo | 3 | 11/11 | but in the cause of science men are expected to suffer | but in the cause of science men are expected to suffer.
+8-5-both | 4 | 1/9 | and | put in the cause of scientific and alcohol.
+8-5-solo | 4 | 5/9 | with deep and genuine regret | para gate is farewell with deep and genuine regret.
+8-6-both | 5 | 5/8 | yes agreed look like bushes | yes, agreed to. let them look like bushes.
+8-6-solo | 5 | 6/8 | yes that does look like bushes | yes, the green turn. that does look like bushes.
+8-7-both | 5 | 1/6 | to | yes, agreed to. let them look like bushes.
+8-7-solo | 5 | 2/6 | he really | he really breathes the sand.
