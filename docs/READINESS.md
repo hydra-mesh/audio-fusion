@@ -6,6 +6,16 @@ before opening a split with three or more inputs. Public signal processing defau
 experiments feed timestamped packets directly, so they bypass browser
 capture and worker timing. No transcription model is loaded by the package.
 
+## Device input and overlap follow-up
+
+With [synthetic high-frequency interference](../research/resampling),
+word errors fell from 78 to 39 on 162 words. Clean totals stayed at 39.
+[Confirming correlated pairs](../research/rooms#confirming-correlated-pairs)
+reduced false overlap on AMI table microphones to 5.5%, still above the
+target. [Ranking microphones by level](../research/rooms/selection.md)
+sometimes increased correct routing while losing quiet words. We kept the
+existing selection rule.
+
 ## Central benchmark follow-up
 
 **Keep the default mask.** The new hybrid mode can help quiet inputs.

@@ -13,7 +13,7 @@ No aligned microphone output is exposed.
 | suppression | 0.8 | 0 to 1, spectral noise and tail attenuation strength. Independent of the low cut |
 | dominance | 3 | 1 to 16, minimum power ratio for a frequency bin to count as evidence for one seat |
 | highpassHz | 93.75 | Low-cut knee from 0 to 300 Hz. Zero disables the low cut. Higher values reduce hum and may attenuate low voices |
-| overlapHoldMs | 340 | Hold a pair for 0 to 1000 ms in steps of 20 ms after evidence fades. Zero releases immediately |
+| overlapHoldMs | 340 | Maximum pair hold from 0 to 1000 ms in steps of 20 ms after evidence fades. Zero releases immediately |
 | hybridMaxGain | 4 | Maximum shared input amplitude multiplier from 1 to 4. Set to 1 to disable this boost |
 | hybridPowerLimit | 2 | Per-bin output power cap from 1 to 4 times the local cleaned power. 1 allows no extra headroom and 2 allows about 3 dB |
 
@@ -57,6 +57,12 @@ one extra hop before stopping. Stats describe the input buffers, and gain
 is the base mixer's input share before spectral processing.
 
 ## Signal path
+
+For input above 16 kHz, the speech API uses a [windowed sinc filter](../research/resampling)
+before the clock interpolator. It uses neighbouring packets when available,
+reflects missing edges, and adds no playout delay. This can change PCM,
+speech flags and routing compared with builds through 135551b.
+The original core mixer retains box integration.
 
 1. After clock recovery each microphone has a 40 ms sine window stepping
    by 20 ms. A 1024-point FFT with zero padding estimates bin power.
@@ -137,6 +143,10 @@ show where the gain helps and where it triggers false splits.
   participating microphone updates a smoothed level estimate. During a
   split the square root of the relative level scales the pair reciprocally,
   limited to 0.5–2. A coherent voice nearer one seat can bias this estimate.
+- A new pair with correlation above 0.62 gets at most 100 ms of hold
+  until another detection confirms the pair. This reduces false splits
+  from isolated reflections. A real, brief interjection can lose its
+  second channel earlier. Shorter user limits take precedence.
 - With three or more inputs, a voiced third microphone correlated above
   0.6 with the main arrival can help reject a filtered copy at split onset.
   The candidate must correlate at least 0.45 with the main arrival. The main

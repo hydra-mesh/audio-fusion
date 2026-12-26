@@ -14,20 +14,23 @@ const reverse = Int32Array.from({ length: size }, (_, i) => {
 });
 /** In-place radix-two transform. Synthesis applies the inverse scale. */
 function fft(x, y, inverse = false) {
-    for (let i = 0; i < size; i++) {
-        const j = reverse[i];
-        if (j > i) {
-            const a = x[i], b = y[i];
-            x[i] = x[j];
-            y[i] = y[j];
-            x[j] = a;
-            y[j] = b;
+    // Forward samples arrive in bit-reversed order during windowing.
+    if (inverse)
+        for (let i = 0; i < size; i++) {
+            const j = reverse[i];
+            if (j > i) {
+                const a = x[i], b = y[i];
+                x[i] = x[j];
+                y[i] = y[j];
+                x[j] = a;
+                y[j] = b;
+            }
         }
-    }
     for (let step = 1; step < size; step *= 2) {
+        const stride = size / (2 * step);
         for (let i = 0; i < size; i += 2 * step) {
-            for (let j = i; j < i + step; j++) {
-                const k = (j - i) * size / (2 * step), l = j + step;
+            for (let j = i, k = 0; j < i + step; j++, k += stride) {
+                const l = j + step;
                 const c = cos[k], s = inverse ? sin[k] : -sin[k];
                 const a = c * x[l] - s * y[l], b = c * y[l] + s * x[l];
                 x[l] = x[j] - a;
@@ -92,7 +95,7 @@ class Spectrum {
         y.fill(0);
         x.fill(0);
         for (let i = 0; i < window.length; i++)
-            x[i] = window[i] * samples[i];
+            x[reverse[i]] = window[i] * samples[i];
         fft(x, y);
         let energy = 0, peak = 0, total = 0, residual = 0;
         for (let k = 0; k < bins; k++) {
@@ -177,12 +180,17 @@ function periodic(samples) {
 /** Positive lag means the other microphone heard the same sound later. */
 function match(a, b) {
     let lag = 0, correlation = 0;
+    // The reference energy is identical at all 161 candidate delays.
+    let aa = 0;
+    for (let i = 80; i < 2 * hop - 80; i += 3)
+        aa += a.samples[i] * a.samples[i];
+    if (aa === 0)
+        return { lag, correlation };
     for (let d = -80; d <= 80; d++) {
-        let ab = 0, aa = 0, bb = 0;
+        let ab = 0, bb = 0;
         for (let i = 80; i < 2 * hop - 80; i += 3) {
             const x = a.samples[i], y = b.samples[i + d];
             ab += x * y;
-            aa += x * x;
             bb += y * y;
         }
         const score = ab / Math.sqrt(aa * bb + 1e-16);
@@ -425,7 +433,7 @@ export class SpeechProcessor {
             this.talking = 9;
         else if (this.talking)
             this.talking--;
-        let other, best = .29;
+        let other, best = .29, correlated = false;
         let shared = false, support = 0;
         // Screen only new splits. Preserve evidence that sustains an active pair.
         const checkCopies = !this.pair && this.options.separation === 'hybrid' && sources.length >= 3;
@@ -458,6 +466,7 @@ export class SpeechProcessor {
                     continue;
                 best = score;
                 other = source;
+                correlated = correlation > .62;
             }
         }
         if (shared)
@@ -466,8 +475,13 @@ export class SpeechProcessor {
         const outsidePair = main && main.energy > 0 && !this.pair?.includes(main);
         if (other) {
             const a = main, b = other;
+            // A single correlated window may be a reflection. Confirm the
+            // pair a second time before granting the full overlap hold.
+            const provisional = expanded && correlated &&
+                !(this.pair?.includes(a) && this.pair.includes(b));
             this.pair = a.id < b.id ? [a, b] : [b, a];
-            this.hang = this.options.overlapHoldMs / 20;
+            const hold = this.options.overlapHoldMs / 20;
+            this.hang = provisional ? Math.min(5, hold) : hold;
         }
         else if (this.hang && !outsidePair)
             this.hang--;

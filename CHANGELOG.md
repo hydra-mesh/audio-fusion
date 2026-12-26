@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Filter speech input above 16 kHz before downsampling. The [device-rate comparison](research/resampling) measures word errors and additional processing cost. The core mixer keeps its existing converter.
+- Limit unconfirmed correlated hybrid pairs to 100 ms of hold, respecting shorter settings. Optimize FFT windowing and lag search. See [overlap measurements](research/rooms#confirming-correlated-pairs).
+
 - Added `resolveSpeechOptions` and optional low cut, overlap hold, hybrid input gain ceiling and hybrid output power limit controls. Existing defaults are unchanged.
 
 - Improved quiet speech detection and allowed 3 dB more headroom in the optional hybrid separator. [Per-speaker results](research/live/tuned.md) and [room tests](research/rooms) document regressions and missed overlaps. Mixed output and default separation are unchanged.

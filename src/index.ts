@@ -30,8 +30,7 @@ function normalize(pcm:Float32Array,copy=new Float32Array(pcm.length)){
 }
 
 // Box integration at a fixed ratio, then interpolate fractional clock offsets.
-function convert(input:Float32Array<ArrayBuffer>,rate:number,out:Float32Array<ArrayBuffer>){
-  if(rate===16000)return input
+function boxConvert(input:Float32Array<ArrayBuffer>,rate:number,out:Float32Array<ArrayBuffer>){
   out.fill(0)
   const ratio=rate/16000
   for(let i=0;i<320;i++){
@@ -39,7 +38,67 @@ function convert(input:Float32Array<ArrayBuffer>,rate:number,out:Float32Array<Ar
     for(let k=Math.floor(start);k<end && k<input.length;k++)
       out[i]+=input[k]*(Math.min(k+1,end)-Math.max(k,start))/ratio
   }
-  return out
+}
+
+// A Hann-windowed sinc low-pass for the speech path. One set of weights
+// per distinct fractional position. 16 kHz packets bypass this filter.
+function speechResampler(rate:number){
+  const length=rate/50,span=8
+  // The fractional position repeats after 320 / gcd(length, 320) samples.
+  let a=length,b=320
+  while(b){const remainder=a%b;a=b;b=remainder}
+  const phases=320/a,ratio=rate/16000
+  const radius=Math.ceil(span*ratio),width=2*radius
+  const weights=new Float64Array(phases*width)
+  for(let phase=0;phase<phases;phase++){
+    const fraction=(phase*length%320)/320
+    let sum=0
+    for(let j=0;j<width;j++){
+      const d=(j-radius+1-fraction)/ratio
+      const x=Math.PI*.91*d
+      const window=.5+.5*Math.cos(Math.PI*d/span)
+      const weight=Math.abs(d)>=span?0:window*(x===0?1:Math.sin(x)/x)
+      weights[phase*width+j]=weight
+      sum+=weight
+    }
+    for(let j=0;j<width;j++)weights[phase*width+j]/=sum
+  }
+  // Keep the original edge samples after the 320 converted samples.
+  // A missing neighbour uses reflection. When consecutive packets meet
+  // (in either arrival order), replace both edges with the full FIR.
+  function join(left:Float32Array,right:Float32Array){
+    for(let i=320-span;i<320+span;i++){
+      const index=i%320,offset=(index%phases)*width
+      const start=Math.floor((i-320)*length/320)-radius+1
+      let value=0
+      for(let j=0;j<width;j++){
+        const k=start+j
+        value+=(k<0?left[320+2*width+k]:right[320+k])*weights[offset+j]
+      }
+      if(i<320)left[index]=clamp(value,-1,1)
+      else right[index]=clamp(value,-1,1)
+    }
+  }
+  function convertPacket(input:Float32Array,out:Float32Array){
+    for(let i=0;i<width;i++){
+      out[320+i]=input[i]
+      out[320+width+i]=input[length-width+i]
+    }
+    for(let i=0;i<320;i++){
+      const start=Math.floor(i*length/320)-radius+1,offset=(i%phases)*width
+      let value=0
+      if(start>=0 && start+width<=length){
+        for(let j=0;j<width;j++)value+=input[start+j]*weights[offset+j]
+      }else{
+        for(let j=0;j<width;j++){
+          const k=start+j
+          value+=input[k<0?-k-1:k>=length?2*length-1-k:k]*weights[offset+j]
+        }
+      }
+      out[i]=clamp(value,-1,1)
+    }
+  }
+  return {convertPacket,join,packetSize:320+2*width}
 }
 
 class Source {
@@ -66,13 +125,15 @@ class Source {
   noise=0.001
   weight=1
   block=new Float32Array(320)
-  constructor(readonly id:string, readonly rate:number){}
+  private resample?:ReturnType<typeof speechResampler>
+  constructor(readonly id:string, readonly rate:number, private speech:boolean){}
   /** Validate a packet before changing the clock or replacing queued audio. */
   push({seq,time,pcm}:Frame,naive:boolean){
     if(!Number.isSafeInteger(seq)||seq<0||!validTime(time)||
       !ArrayBuffer.isView(pcm)||!(pcm instanceof Float32Array)||pcm.length!==this.rate/50)
       throw new RangeError('Expected timestamped mono 20 ms PCM')
-    const packet=this.spare??=new Float32Array(320)
+    if(this.speech && this.rate!==16000)this.resample??=speechResampler(this.rate)
+    const packet=this.spare??=new Float32Array(this.resample?.packetSize??320)
     const input=this.rate===16000?packet:(this.scratch??=new Float32Array(this.rate/50))
     const samples=normalize(pcm,input)
     if(!samples || (!naive && seq>this.latest && time<this.latestTime-100)){
@@ -103,7 +164,13 @@ class Source {
       if(seq<oldest)return
       this.release(oldest)
     }
-    this.queue.set(seq,convert(samples,this.rate,packet))
+    if(this.resample){
+      this.resample.convertPacket(samples,packet)
+      const previous=this.queue.get(seq-1),next=this.queue.get(seq+1)
+      if(previous)this.resample.join(previous,packet)
+      if(next)this.resample.join(packet,next)
+    }else if(this.rate!==16000)boxConvert(samples,this.rate,packet)
+    this.queue.set(seq,packet)
     this.spare=undefined
   }
   /** Convert mixer milliseconds to a fractional sample in this source's clock. */
@@ -185,7 +252,7 @@ function engine<T>({mode,latencyMs}:Required<Options>,
     addSource(id:string,rate:number){
       active()
       validateSource(id,rate,sources.has(id))
-      sources.set(id,new Source(id,rate))
+      sources.set(id,new Source(id,rate,!!reset))
     },
     /** Forget the source and its queued audio. */
     removeSource(id:string){if(sources.delete(id))reset?.(id)},

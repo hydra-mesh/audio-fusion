@@ -166,3 +166,29 @@ for ms in 340 100 0; do
   done
 done
 ```
+
+## Confirming correlated pairs
+
+We tested a short initial hold for hybrid inspired by the
+[duration-dependent hold in WebRTC VAD](https://github.com/wiseman/py-webrtcvad/blob/master/cbits/webrtc/common_audio/vad/vad_core.c#L470-L488).
+If a new pair correlates above 0.62, a second detection during the initial
+hold is required to use the full duration. Until then the maximum is
+100 ms or the configured limit, whichever is shorter. This is a causal
+heuristic. A genuine short interjection may lose its split earlier.
+We selected 100 ms on these scenes after exploring 0, 40 and 160 ms.
+
+Compared with 135551b at default settings, AMI array false splits fell
+from 444 to 372/6754 (5.5%) and overlap hits stayed at 62/376. Headsets
+stayed at 158/6754 false splits and 167/376 hits. Speech recall remained
+4850 and 5515/7130 respectively. Game counts were unchanged.
+On the Dutch four-device paired takes, false splits moved from 554
+to 553/1423. Hits stayed at 457/730 with 160 correct pairs.
+Quiet B still got 34/85 words. In nl2 B retained position 28 instead
+of 8. The bilingual live comparison kept all combined word counts.
+On its NL3 A solo control we lost position 11 (4 → 3 solo hits).
+Only byte-identical PCM reused transcript files.
+
+Repeat the room commands above using 135551b for the archived build.
+The older before/after TSVs and hold sweep describe the original tuning
+through 135551b. For a separate experiment that improved pair selection
+but lost quiet speech, see [microphone ranking](selection.md).
