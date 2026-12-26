@@ -1,4 +1,5 @@
 import { SpeechProcessor, speechSettings } from './speech.js';
+export { resolveSpeechOptions } from './speech.js';
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 // Leave enough precision for sample positions on a 16 kHz timeline.
 const validTime = (ms) => Number.isFinite(ms) && Math.abs(ms) <= Number.MAX_SAFE_INTEGER / 16;

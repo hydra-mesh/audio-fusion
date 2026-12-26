@@ -9,6 +9,14 @@ export type SpeechOptions = {
   latencyMs?:number
   suppression?:number
   dominance?:number
+  /** Low-cut knee in Hz, 0 to 300. Default 93.75. Zero bypasses the low cut. */
+  highpassHz?:number
+  /** Pair release time in 20 ms steps, 0 to 1000. Default 340. */
+  overlapHoldMs?:number
+  /** Maximum shared input gain for hybrid, 1 to 4. Default 4. */
+  hybridMaxGain?:number
+  /** Hybrid output power relative to local cleaned power, 1 to 4. Default 2. */
+  hybridPowerLimit?:number
 }
 type Input = {id:string, block:Float32Array, gain:number, resets:number, rms:number}
 
@@ -78,7 +86,7 @@ class Spectrum {
   }
 
   /** Use the previous and current packets to analyze one 40 ms window. */
-  update(input:Input,strength:number,boost:number,expanded:boolean){
+  update(input:Input,strength:number,boost:number,expanded:boolean,cutoffBin:number){
     const {samples,x,y,power,floor,tail}=this
     if(this.previous){
       this.previous.x.set(x.subarray(0,bins))
@@ -106,7 +114,7 @@ class Spectrum {
       const interference=2.2*floor[k]+.055*tail[k]
       tail[k]=Math.max(p,tail[k]*.62)
       const clean=Math.max(0,1-interference/(p+1e-12))
-      const highpass=Math.min(1,(k/6)**2)
+      const highpass=cutoffBin===0?1:Math.min(1,(k/cutoffBin)**2)
       const gain=highpass*(1-strength*(1-clean))
       x[k]*=gain; y[k]*=gain; power[k]=p*gain*gain
       if(k>=7 && k<=240)residual+=p*clean
@@ -286,13 +294,31 @@ class Focus extends Synthesis {
 /** Resolve defaults once, before allocating a worker or signal state. */
 export function speechSettings(options:SpeechOptions){
   if(!options || typeof options!=='object'||Array.isArray(options))throw new TypeError('Expected speech options')
-  const {output='mixed',separation='mask',latencyMs=160,suppression=.8,dominance=3}=options
+  const {output='mixed',separation='mask',latencyMs=160,suppression=.8,dominance=3,
+    highpassHz=93.75,overlapHoldMs=340,hybridMaxGain=4,hybridPowerLimit=2}=options
   if(output!=='mixed' && output!=='separated')throw new RangeError('output')
   if(separation!=='mask' && !(separation==='hybrid' && output==='separated'))throw new RangeError('separation')
   if(!Number.isFinite(suppression)||suppression<0||suppression>1)throw new RangeError('suppression')
   if(!Number.isFinite(dominance)||dominance<1||dominance>16)throw new RangeError('dominance')
   if(!Number.isFinite(latencyMs)||latencyMs<0||latencyMs>2000)throw new RangeError('latencyMs')
-  return {output,separation,latencyMs,suppression,dominance}
+  if(!Number.isFinite(highpassHz)||highpassHz<0||highpassHz>300)throw new RangeError('highpassHz')
+  if(!Number.isInteger(overlapHoldMs)||overlapHoldMs<0||overlapHoldMs>1000||overlapHoldMs%20)throw new RangeError('overlapHoldMs')
+  if(!Number.isFinite(hybridMaxGain)||hybridMaxGain<1||hybridMaxGain>4||
+    (separation!=='hybrid' && hybridMaxGain!==4))throw new RangeError('hybridMaxGain')
+  if(!Number.isFinite(hybridPowerLimit)||hybridPowerLimit<1||hybridPowerLimit>4||
+    (separation!=='hybrid' && hybridPowerLimit!==2))throw new RangeError('hybridPowerLimit')
+  return {output,separation,latencyMs,suppression,dominance,highpassHz,overlapHoldMs,hybridMaxGain,hybridPowerLimit}
+}
+
+/** Validate a standalone experiment configuration and fill all defaults.
+ * Reject unknown keys so a misspelled override cannot silently run a baseline.
+ */
+export function resolveSpeechOptions(options:SpeechOptions={}):Required<SpeechOptions>{
+  const config=speechSettings(options)
+  for(const key of Object.keys(options)){
+    if(!Object.hasOwn(config,key))throw new TypeError('Unknown speech option: '+key)
+  }
+  return config
 }
 
 /** Own only the current source epochs, overlap decision and reconstruction history. */
@@ -341,13 +367,13 @@ export class SpeechProcessor {
     if(this.options.separation==='hybrid'){
       this.envelope*=.99
       for(const input of inputs)if(input.gain)this.envelope=Math.max(this.envelope,input.rms)
-      boost=Math.max(1,Math.min(4,.12/(this.envelope+1e-6)))
+      boost=Math.max(1,Math.min(this.options.hybridMaxGain,.12/(this.envelope+1e-6)))
     }
     const expanded=this.options.separation==='hybrid' && inputs.length>1
     const sources=inputs.map(input=>{
       let s=this.spectra.get(input.id)
       if(!s){s=new Spectrum(input.id,input.resets,this.options.output==='separated');this.spectra.set(input.id,s)}
-      s.update(input,this.options.suppression,boost,expanded)
+      s.update(input,this.options.suppression,boost,expanded,this.options.highpassHz*size/16000)
       return s
     }).sort((a,b)=>b.energy-a.energy)
     const main=sources[0]
@@ -389,7 +415,7 @@ export class SpeechProcessor {
     if(other){
       const a:Spectrum=main,b:Spectrum=other
       this.pair=a.id<b.id?[a,b]:[b,a]
-      this.hang=17
+      this.hang=this.options.overlapHoldMs/20
     }else if(this.hang && !outsidePair)this.hang--
     else {
       this.hang=0
@@ -427,7 +453,7 @@ export class SpeechProcessor {
       }
       const left=focus(a,b),right=focus(b,a)
       if(this.options.separation==='hybrid'){
-        this.hybrid??=new Hybrid(bins)
+        this.hybrid??=new Hybrid(bins,this.options.hybridPowerLimit)
         this.hybrid.process(a,b,left,right)
       }
       const channels=[

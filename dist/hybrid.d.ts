@@ -10,12 +10,13 @@ type Channel = {
 };
 /** One active pair, no future samples or required silent calibration interval. */
 export declare class Hybrid {
+    private powerLimit;
     private left;
     private right;
     private local;
     private remote;
     private slot;
-    constructor(bins: number);
+    constructor(bins: number, powerLimit: number);
     process(a: Channel, b: Channel, outA: Complex, outB: Complex): void;
 }
 export {};

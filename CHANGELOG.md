@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `resolveSpeechOptions` and optional low cut, overlap hold, hybrid input gain ceiling and hybrid output power limit controls. Existing defaults are unchanged.
+
 - Improved quiet speech detection and allowed 3 dB more headroom in the optional hybrid separator. [Per-speaker results](research/live/tuned.md) and [room tests](research/rooms) document regressions and missed overlaps. Mixed output and default separation are unchanged.
 
 - Reduced false hybrid splits from filtered microphone copies at the start of overlap. This applies to three or more microphones. See the [four-microphone checks](research/detector).

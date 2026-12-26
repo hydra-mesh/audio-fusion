@@ -73,6 +73,11 @@ inputs. The [paired replay](https://github.com/hydra-mesh/audio-fusion/tree/main
 the [game scene](https://github.com/hydra-mesh/audio-fusion/tree/main/research/tabletop) favored the default mask. Hybrid can
 mistake reflections for another speaker. Both filters run on CPU.
 
+For repeatable trials, `resolveSpeechOptions({ suppression: 0.6, highpassHz: 80 })`
+returns all effective settings and rejects unknown keys. Pass the result to
+either speech factory. See [settings and ranges](https://github.com/hydra-mesh/audio-fusion/blob/main/docs/SPEECH.md)
+and [overlap hold experiments](https://github.com/hydra-mesh/audio-fusion/tree/main/research/rooms#overlap-hold).
+
 For live delivery use `createLiveSpeechFusion({output:'mixed', onBlock, onError})`.
 It accepts the same methods as the original worker. If the worker fails, the speech driver reports the failure and continues on the main thread. In-flight audio can be lost. Transports such as
 peer-network supply frames and map clocks outside the library. No network

@@ -141,3 +141,28 @@ node --expose-gc diagnostics/session.mjs 600 hybrid
 # Serve npm run site output at this local URL before testing
 node diagnostics/browser-load.mjs 12 http://127.0.0.1:3081/ hybrid
 ```
+
+## Overlap hold
+
+The same default settings as 63bf55b produced identical timestamps, flags,
+ordered focus IDs and PCM bytes across all 48 AMI excerpts and both game
+scenes in mixed, mask and hybrid (150 runs, 48,684 emitted time blocks
+excluding pre-roll). Changing only the hybrid hold gave these frame counts.
+
+| Hold | Game false / 604 | Array false / 6754 | Array hits / 376 | Headset false / 6754 | Headset hits / 376 |
+|---|---:|---:|---:|---:|---:|
+| 340 ms (default) | 203 | 444 | 62 | 158 | 167 |
+| 100 ms | 177 | 173 | 36 | 48 | 103 |
+| 0 ms | 91 | 42 | 10 | 10 | 40 |
+
+Shortening the hold reduces false splits but loses true overlap on AMI.
+The game alone cannot measure that cost. These are detector results.
+Measure words per speaker with a fixed decoder before choosing a setting.
+
+```sh
+for ms in 340 100 0; do
+  for suite in game ami; do
+    OVERLAP_HOLD_MS=$ms node research/rooms/replay.mjs "$suite" "hold$ms=dist" > "$work/$suite-$ms.tsv"
+  done
+done
+```

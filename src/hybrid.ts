@@ -60,8 +60,8 @@ function project(k:number,out:Complex,a:Predictor,b:Predictor,target:Moment,othe
   const br=(A*r-R*p)*scale,bi=(I*p-A*s)*scale
   const x=ar*a.x+ai*a.y+br*b.x+bi*b.y
   const y=ar*a.y-ai*a.x+br*b.y-bi*b.x
-  // Allow 3 dB of spatial recovery above the local cleaned power.
-  const gain=Math.min(1,Math.sqrt(2*clean/(x*x+y*y+1e-12)))
+  // Bound spatial recovery relative to the local cleaned power.
+  const gain=Math.min(1,Math.sqrt(clean/(x*x+y*y+1e-12)))
   out.x[k]=gain*x
   out.y[k]=gain*y
 }
@@ -73,7 +73,7 @@ export class Hybrid {
   private local:Moment
   private remote:Moment
   private slot=0
-  constructor(bins:number){
+  constructor(bins:number,private powerLimit:number){
     this.left=new Predictor(bins)
     this.right=new Predictor(bins)
     this.local=new Moment(bins)
@@ -93,8 +93,8 @@ export class Hybrid {
       const re=l.x*r.x+l.y*r.y,im=l.y*r.x-l.x*r.y
       local.update(4*k,left,p,q,re,im)
       remote.update(4*k,right,q,p,re,-im)
-      project(k,outA,l,r,local,remote,fa,fb,left,a.power[k]*gain*gain)
-      project(k,outB,r,l,remote,local,fb,fa,right,b.power[k]/(gain*gain))
+      project(k,outA,l,r,local,remote,fa,fb,left,this.powerLimit*(a.power[k]*gain*gain))
+      project(k,outB,r,l,remote,local,fb,fa,right,this.powerLimit*(b.power[k]/(gain*gain)))
     }
     this.slot=2-this.slot
   }

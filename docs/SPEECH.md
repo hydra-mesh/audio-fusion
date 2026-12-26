@@ -10,8 +10,43 @@ No aligned microphone output is exposed.
 | output | mixed | One enhanced channel, or separated for two estimates during overlap |
 | separation | mask | Default crosstalk filter or experimental `hybrid` for `output: 'separated'` only |
 | latencyMs | 160 | Playout buffer from 0 to 2000 ms, plus a fixed 20 ms analysis delay |
-| suppression | 0.8 | 0 to 1, spectral noise and tail attenuation strength. The low cut stays on at 0 |
+| suppression | 0.8 | 0 to 1, spectral noise and tail attenuation strength. Independent of the low cut |
 | dominance | 3 | 1 to 16, minimum power ratio for a frequency bin to count as evidence for one seat |
+| highpassHz | 93.75 | Low-cut knee from 0 to 300 Hz. Zero disables the low cut. Higher values reduce hum and may attenuate low voices |
+| overlapHoldMs | 340 | Hold a pair for 0 to 1000 ms in steps of 20 ms after evidence fades. Zero releases immediately |
+| hybridMaxGain | 4 | Maximum shared input amplitude multiplier from 1 to 4. Set to 1 to disable this boost |
+| hybridPowerLimit | 2 | Per-bin output power cap from 1 to 4 times the local cleaned power. 1 allows no extra headroom and 2 allows about 3 dB |
+
+## Reproducible transcription experiments
+
+Use `resolveSpeechOptions(overrides)` before starting a trial. It returns a
+fresh JSON-serializable object with every default filled in. It throws
+`TypeError` on unknown enumerable string keys and `RangeError` on invalid
+values. The factories retain their existing handling of extra keys.
+Pass callbacks separately to the live factory. Nondefault hybrid controls
+require both `output: 'separated'` and `separation: 'hybrid'`.
+
+```js
+import { createSpeechFusion, resolveSpeechOptions } from '@hydra-mesh/audio-fusion'
+
+const settings = resolveSpeechOptions({ suppression: 0.6, highpassHz: 80 })
+const trial = createSpeechFusion(settings)
+// Save settings with the dataset ID, both library revisions and decoder settings.
+// Feed the same timestamped packets for every trial, then drain the buffer.
+trial.stop()
+```
+
+Start each trial with a new processor. For a mono recognizer compare
+`suppression` and `highpassHz` first. In mixed mode `dominance` and
+`overlapHoldMs` affect flags only. Changing latency on an ideal replay
+can just shift playout. Use realistic arrival times to test packet loss.
+When testing separated output, keep both channels on the same timeline
+and score each speaker. Do not concatenate simultaneous channels. Use
+`block.time` directly without subtracting the buffer or analysis delay again.
+A browser hosting the ESM files needs the whole dist module graph, including
+`hybrid.js` even in mixed mode.
+
+## Output timing
 
 The synchronous API returns `{time, speech, overlap, channels}`. The worker
 calls `onBlock` with that structure and accepts optional `onStats` and
@@ -26,7 +61,7 @@ is the base mixer's input share before spectral processing.
 1. After clock recovery each microphone has a 40 ms sine window stepping
    by 20 ms. A 1024-point FFT with zero padding estimates bin power.
    Asymmetric smoothing estimates a background floor. A decaying peak
-   estimates late energy. The spectral gain, low cut near 94 Hz and soft
+   estimates late energy. The spectral gain, low cut (default 93.75 Hz) and soft
    level attenuation reduce hum and tails. A loud initial signal has
    limited influence on the initial floor.
 2. Speech-band energy, spectral concentration and periodicity from 80 to
@@ -39,7 +74,7 @@ is the base mixer's input share before spectral processing.
 4. During speech, two energetic inputs with correlation below 0.83 and
    enough distinct dominant bins can trigger overlap. The strongest input
    and its best contrasting partner supply the two estimates. A pair
-   persists up to 17 hops (340 ms) to bridge pauses. A stronger active
+   persists up to 17 hops (340 ms) by default to bridge pauses. A stronger active
    microphone outside the pair can end that hold immediately.
    Sine-window overlap-add reconstructs the signals.
 5. The pair is ordered by microphone ID. Membership can change. Outside
@@ -91,7 +126,7 @@ The [live comparison](../research/live) and [detector check](../research/detecto
 show where the gain helps and where it triggers false splits.
 
 - A shared peak envelope tracks the highest block RMS with a decay of 0.99
-  per hop. The common gain targets 0.12 RMS and stays between 1 and 4.
+  per hop. The common gain targets 0.12 RMS and is capped by `hybridMaxGain`.
   It preserves arrival ratios while making quiet inputs easier to detect.
 - With multiple inputs the speech flag uses a separate activity detector.
   It can follow faint pitch for up to six hops and extend activity for
@@ -119,7 +154,7 @@ show where the gain helps and where it triggers false splits.
   Two exponentially smoothed Hermitian covariance matrices feed a Souden
   MVDR beamformer and a multichannel Wiener filter. The local mask weights
   the beamformer, its complement weights the Wiener estimate. The cleaned
-  spectrum limits each output bin to twice its local cleaned power (+3 dB).
+  spectrum limits each output bin to twice its local cleaned power (+3 dB) by default.
 - The additional pair state is 22 × 513 doubles (about 88 KiB). It is
   discarded on a change of pair, return to mono or clock discontinuity.
   Level calibration stays with each microphone until removal or reset.

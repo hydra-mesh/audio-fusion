@@ -5,10 +5,14 @@ import {writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 
 const [suite,...args]=process.argv.slice(2)
+const hold=process.env.OVERLAP_HOLD_MS
+if(hold!==undefined)assert(/^\d+$/.test(hold),'Expected integer milliseconds')
 const builds=[]
 for(const arg of args){
   const [name,path]=arg.split('=')
-  const {createSpeechFusion}=await import(pathToFileURL(resolve(path,'index.js')))
+  const api=await import(pathToFileURL(resolve(path,'index.js')))
+  const createSpeechFusion=options=>api.createSpeechFusion(hold===undefined?options:
+    api.resolveSpeechOptions({...options,overlapHoldMs:Number(hold)}))
   builds.push({name,createSpeechFusion})
 }
 assert(builds.length)

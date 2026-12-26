@@ -18,13 +18,16 @@ node example.js > output
 test "$(grep -c '^320 ' output)" = 50
 cp example.js example.ts
 cat > check.ts <<'TS'
-import {createAudioFusion, capture, createLiveFusion, createSpeechFusion, createLiveSpeechFusion} from '@hydra-mesh/audio-fusion'
+import {resolveSpeechOptions,createAudioFusion, capture, createLiveFusion, createSpeechFusion, createLiveSpeechFusion} from '@hydra-mesh/audio-fusion'
 const mixer=createAudioFusion()
 mixer.addSource('test',16000)
 mixer.pushFrame({id:'test',seq:0,time:0,pcm:new Float32Array(320).fill(.25)})
 if(mixer.pull(160)[319]!==.25||!capture||!createLiveFusion) throw Error('import failed')
 mixer.stop()
-const speech=createSpeechFusion({output:'separated',separation:'hybrid'})
+const settings=resolveSpeechOptions({output:'separated',separation:'hybrid',
+  highpassHz:80,overlapHoldMs:120,hybridPowerLimit:1.5,hybridMaxGain:3})
+if(settings.suppression!==.8 || settings.highpassHz!==80)throw Error('speech options failed')
+const speech=createSpeechFusion(settings)
 const block=speech.pull(180)
 if(!createLiveSpeechFusion || block.channels.length!==1 || block.time!==0 ||
   block.channels[0].pcm.length!==320) throw Error('speech import failed')
