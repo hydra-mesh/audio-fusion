@@ -1,8 +1,8 @@
 # Hydra table readiness
 
 [Progress and open checks](https://github.com/hydra-mesh/audio-fusion/issues/2)
-track the follow-up to 6daa4dc. This build adds optional hybrid separation,
-packet reuse and worker replay. Public signal processing defaults are unchanged. The audio
+track the follow-up to 176fd4a. Hybrid now checks for filtered copies
+before opening a split with three or more inputs. Public signal processing defaults are unchanged. The audio
 experiments feed timestamped packets directly, so they bypass browser
 capture and worker timing. No transcription model is loaded by the package.
 
@@ -19,7 +19,8 @@ The [Dutch game turn](../research/tabletop) went the other way. The
 default mask recovered 30/42 seat A words across six variants, hybrid
 25/42. Whisper missed the die result even on the isolated source.
 In a [four-microphone hall](../research/detector) the hybrid detector
-split 34/212 active solo blocks compared with zero for the mask.
+split 6/212 active solo blocks, down from 34/212. Another simulated room
+remained at 53/949. The mask had zero solo splits in both tests.
 
 | Target | Observed | Assessment |
 |---|---|---|

@@ -1,6 +1,6 @@
 # Third-party notices
 
-The runtime dependency graph includes the following MIT-licensed components. Pooled, PeerJS and werift are evaluation or test components and are absent from the published browser bundle.
+The runtime dependency graph includes the following MIT-licensed components.
 
 ## @trystero-p2p/core
 

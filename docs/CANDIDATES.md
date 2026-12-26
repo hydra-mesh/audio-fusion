@@ -35,7 +35,7 @@ Eight seconds at 48 kHz. Both synthesized sentences start together, one per mic,
 
 SI-SDR projects the output onto the clean mean after a 0–40 ms lag search using every 32nd reference sample. Quiet gain is the ratio of the two least-squares stem coefficients in dB. Zero preserves the original 12 dB difference. Gain ratios alone can be misleading on severely distorted signals. The lag estimate omits buffering and transport. RNNoise receives PCM16-scale floats in 480-sample blocks, AutoMix normalized floats in 480-sample blocks, GTCRN 768-sample normalized blocks with internal conversion to 16 kHz. No VAD gating or normalization after denoising.
 
-RTF is processing wall time divided by eight seconds, including JS conversions, excluding model download, module initialization and scoring. One cold pass on a busy Debian 13 cloud CPU with concurrent jobs makes timing noisy, including the inversion between WebKit GTCRN runs. These are feasibility checks only. The same quality numbers were observed to three decimal places in [Chromium 141](../experiments/chromium.json), [WebKit 26](../experiments/webkit.json) and [Firefox 142](../experiments/firefox.json).
+RTF is processing wall time divided by eight seconds, including JS conversions, excluding model download, module initialization and scoring. One cold pass on a busy Debian 13 cloud CPU with concurrent jobs makes timing noisy, including the inversion between WebKit GTCRN runs. These are feasibility checks only. The same quality numbers were observed to three decimal places in [Chromium 141](https://github.com/hydra-mesh/audio-fusion/blob/176fd4a734e331d3bea0de1f1dc5c5c89a7c3a6d/experiments/chromium.json), [WebKit 26](https://github.com/hydra-mesh/audio-fusion/blob/176fd4a734e331d3bea0de1f1dc5c5c89a7c3a6d/experiments/webkit.json) and [Firefox 142](https://github.com/hydra-mesh/audio-fusion/blob/176fd4a734e331d3bea0de1f1dc5c5c89a7c3a6d/experiments/firefox.json).
 
 All four neural passes in Firefox missed real time on this loaded host. In table order, Firefox real-time factors were 0.001, 0.020, 1.489, 2.239, 4.075 and 10.651. This is a practical reason to avoid a mandatory neural stage. Retest on an idle device, including initialization and sustained processing, before drawing any browser ranking.
 
@@ -50,7 +50,7 @@ Only original harness code, metrics and a dependency lock are checked in. No clo
 
 ## Scope of the screening
 
-The following are design exclusions or untested alternatives, with no speed or quality ranking. The archived [assignment](ORIGINAL-ASSIGNMENT.md) links to each upstream project.
+The following are design exclusions or untested alternatives, with no speed or quality ranking. The archived [assignment](https://github.com/hydra-mesh/audio-fusion/blob/176fd4a734e331d3bea0de1f1dc5c5c89a7c3a6d/docs/ORIGINAL-ASSIGNMENT.md) links to each upstream project.
 
 - AudioWorklet and transferable buffers work without isolation. A SharedArrayBuffer ring such as ringbuf.js would need an isolation strategy. SEPIA and a second capture framework were not necessary to exercise this path.
 - IRCam sync could supply coarse clock mapping. It cannot alone measure ADC skew. Synaudio, GCC-PHAT and offline CHiME alignment need shared content to estimate meaningful delay. No moving-source acoustic correction or SyncRecord calibration was validated. A proper quality comparison against libsamplerate-js and SpeexDSP remains open, especially for alias rejection.

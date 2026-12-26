@@ -97,6 +97,13 @@ show where the gain helps and where it triggers false splits.
   participating microphone updates a smoothed level estimate. During a
   split the square root of the relative level scales the pair reciprocally,
   limited to 0.5–2. A coherent voice nearer one seat can bias this estimate.
+- With three or more inputs, a voiced third microphone correlated above
+  0.6 with the main arrival can help reject a filtered copy at split onset.
+  The candidate must correlate at least 0.45 with the main arrival. The main
+  spectral centroid must exceed the candidate's by a factor above 1.5 and
+  correlation must drop by more than 0.2 after pre-emphasis at the same lag.
+  A rejected candidate does not block evaluation of other microphones.
+  The check is disabled while a pair is active.
 - For each selected microphone a single complex tap predicts late energy
   from 40 ms earlier by variance-weighted recursive least squares. The
   prediction is limited to half the current magnitude. This simplifies

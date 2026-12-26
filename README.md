@@ -4,9 +4,9 @@ Combine timestamped microphone streams from independent devices into 16 kHz mono
 
 **Experimental.** For noise reduction and optional overlap separation use [the speech API](#audio-for-transcription). The original mixer can retain simultaneous signals. Whisper missed quiet words during overlap, and adaptive gains can introduce additional recognition errors. This is not a guarantee of table-wide intelligibility. No physical phone or laptop microphone has been validated here.
 
-[Open the benchmark and room demo](https://hydra-mesh.github.io/audio-fusion/) · [Words retained per speaker](docs/OVERLAP.md) · [Browser comparisons](docs/CANDIDATES.md) · [Review and two-laptop test](docs/REVIEW.md)
+[Open the benchmark and room demo](https://hydra-mesh.github.io/audio-fusion/) · [Words retained per speaker](https://github.com/hydra-mesh/audio-fusion/blob/main/docs/OVERLAP.md) · [Browser comparisons](https://github.com/hydra-mesh/audio-fusion/blob/main/docs/CANDIDATES.md) · [Review and two-laptop test](https://github.com/hydra-mesh/audio-fusion/blob/main/docs/REVIEW.md)
 
-[Hydra readiness and field checklist](docs/READINESS.md) · [Dutch and Flemish results](research/dutch/README.md) · [Virtual game tables](research/party/README.md)
+[Hydra readiness and field checklist](https://github.com/hydra-mesh/audio-fusion/blob/main/docs/READINESS.md) · [Dutch and Flemish results](https://github.com/hydra-mesh/audio-fusion/blob/main/research/dutch/README.md) · [Virtual game tables](https://github.com/hydra-mesh/audio-fusion/blob/main/research/party/README.md)
 
 ## Install
 
@@ -69,19 +69,19 @@ similar microphone placements may yield only one stream. Keep consuming
 audio across detection changes, as speech flags can miss quiet sounds.
 
 With separated output you can try `separation: 'hybrid'` for low-level
-inputs. The [paired replay](research/live) found more quiet words, while
-the [game scene](research/tabletop) favored the default mask. Hybrid can
+inputs. The [paired replay](https://github.com/hydra-mesh/audio-fusion/tree/main/research/live) found more quiet words, while
+the [game scene](https://github.com/hydra-mesh/audio-fusion/tree/main/research/tabletop) favored the default mask. Hybrid can
 mistake reflections for another speaker. Both filters run on CPU.
 
 For live delivery use `createLiveSpeechFusion({output:'mixed', onBlock, onError})`.
 It accepts the same methods as the original worker. If the worker fails, the speech driver reports the failure and continues on the main thread. In-flight audio can be lost. Transports such as
 peer-network supply frames and map clocks outside the library. No network
 connection or transcription model is started. See the [signal path and
-limits](docs/SPEECH.md), [table tests](research/table/README.md) and [separation comparisons](research/spatial/README.md).
+limits](https://github.com/hydra-mesh/audio-fusion/blob/main/docs/SPEECH.md), [table tests](https://github.com/hydra-mesh/audio-fusion/blob/main/research/table/README.md) and [separation comparisons](https://github.com/hydra-mesh/audio-fusion/blob/main/research/spatial/README.md).
 
 ## Capture from a Start button
 
-Call this function directly from a click handler in a secure context. Bind the returned function to Stop. For cancellation while waiting for permission, pass an AbortSignal as the second argument to capture, as in [the demo](demo/app.js). The worker emits silence while awaiting input. The example computes a level for each 20 ms block without storing audio.
+Call this function directly from a click handler in a secure context. Bind the returned function to Stop. For cancellation while waiting for permission, pass an AbortSignal as the second argument to capture, as in [the demo](https://github.com/hydra-mesh/audio-fusion/blob/main/demo/app.js). The worker emits silence while awaiting input. The example computes a level for each 20 ms block without storing audio.
 
 ```js
 import { capture, createLiveFusion } from '@hydra-mesh/audio-fusion'
@@ -112,17 +112,12 @@ export async function start() {
 }
 ```
 
-No mic recording, automatic monitoring, networking or transcription is built into the core. Keep all JS files in dist together on the same origin when serving directly. Bundlers must preserve the module-relative worker and worklet URLs. See [the demo](demo/README.md) for the peer-network adapter, service exposure and local relay checks.
+No mic recording, automatic monitoring, networking or transcription is built into the core. Keep all JS files in dist together on the same origin when serving directly. Bundlers must preserve the module-relative worker and worklet URLs. See [the demo](https://github.com/hydra-mesh/audio-fusion/blob/main/demo/README.md) for the peer-network adapter, service exposure and local relay checks.
 
-## Develop
+## Development and support
 
-```sh
-npm ci
-npm ci --prefix demo
-npm run site
-npm test
-node diagnostics/long.mjs
-python3 -m http.server 3081 --bind 127.0.0.1 -d site
-```
+[Contributing](https://github.com/hydra-mesh/audio-fusion/blob/main/CONTRIBUTING.md) · [Documentation](https://github.com/hydra-mesh/audio-fusion/blob/main/docs/README.md) · [Tests](https://github.com/hydra-mesh/audio-fusion/blob/main/docs/testing.md) · [Changelog](https://github.com/hydra-mesh/audio-fusion/blob/main/CHANGELOG.md) · [Report a security issue](https://github.com/hydra-mesh/audio-fusion/blob/main/SECURITY.md)
 
-Tested with Node 24 on Linux. See [API and timing](docs/IMPLEMENTATION-NOTES.md), [timing checks](diagnostics/README.md), [fuzzing and failure recovery](diagnostics/README.md#fault-injection-and-fuzzing), [browser checks](docs/BROWSERS.md) and [the archived assignment](docs/ORIGINAL-ASSIGNMENT.md). No open-source license grant has been made for this repository. Check permissions before redistribution. Experimental code and demo dependencies have separate terms.
+## License
+
+Audio Fusion is distributed under the [MIT license](https://github.com/hydra-mesh/audio-fusion/blob/main/LICENSE). The [demo adapter](https://github.com/hydra-mesh/audio-fusion/blob/main/demo/README.md), [third-party components](https://github.com/hydra-mesh/audio-fusion/blob/main/demo/THIRD-PARTY-NOTICES.md), recordings and research models retain their separate terms.

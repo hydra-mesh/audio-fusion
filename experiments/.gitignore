@@ -1,2 +1,5 @@
 node_modules/
 work/
+/chromium.json
+/firefox.json
+/webkit.json

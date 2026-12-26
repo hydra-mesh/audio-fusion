@@ -3,3 +3,11 @@ site/
 *.log
 
 __pycache__/
+*.tgz
+artifacts/
+playwright-report/
+test-results/
+.DS_Store
+.dist-*/
+/diagnostics/clock-24h.txt
+/diagnostics/session-8h.jsonl

@@ -6,6 +6,8 @@ trap 'rm -rf "$work"' EXIT
 spec="git+https://github.com/hydra-mesh/audio-fusion.git#$rev"
 if [ "$rev" = --pack ]; then
   spec="$work/$(npm pack --silent --pack-destination "$work")"
+elif [ -f "$rev" ]; then
+  spec=$(realpath "$rev")
 fi
 # Exercise the published usage example without maintaining a second copy.
 awk '/^```js$/ { copy=1; next } /^```$/ && copy { exit } copy' README.md > "$work/example.js"
@@ -33,4 +35,14 @@ node check.js
 npx tsc --strict --module nodenext --target es2022 --noEmit check.ts example.ts
 test -s node_modules/@hydra-mesh/audio-fusion/dist/worker.js
 test -s node_modules/@hydra-mesh/audio-fusion/dist/meter.js
+test -s node_modules/@hydra-mesh/audio-fusion/LICENSE
+node --input-type=module - <<'JS'
+import assert from "node:assert/strict"
+import {readFileSync,readdirSync} from "node:fs"
+const root="node_modules/@hydra-mesh/audio-fusion"
+const pkg=JSON.parse(readFileSync(root+"/package.json","utf8"))
+assert.equal(pkg.license,"MIT")
+assert.deepEqual(Object.keys(pkg.dependencies??{}),[])
+assert.deepEqual(readdirSync(root+"/dist").sort(),["hybrid.d.ts","hybrid.js","index.d.ts","index.js","meter.js","speech.d.ts","speech.js","worker.d.ts","worker.js"])
+JS
 echo "Passed $rev"

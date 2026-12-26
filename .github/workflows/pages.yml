@@ -6,52 +6,112 @@ on:
   workflow_dispatch:
     inputs:
       endurance:
-        description: Run mixer and speech endurance without deploying
+        description: Include long clock, speech and recovery tests
         type: boolean
         default: false
+
 permissions:
   contents: read
+
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  group: audio-fusion-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            demo/package-lock.json
       - run: npm ci && npm ci --prefix demo
-      - run: npm run site && git diff --exit-code dist && npm test
-      - name: Replay pinned Dutch and English detector fixtures
+      - run: npm audit --audit-level=high && npm audit --prefix demo --audit-level=high
+      - run: npm test
+      - run: npm run lint
+      - run: npm run test:detector
+      - run: npm run test:extended
+      - run: node diagnostics/long.mjs 20 && node diagnostics/speech-long.mjs 20
+      - run: npm run site
+      - name: Check committed distribution including new files
         run: |
-          node research/detector/check.mjs > "$RUNNER_TEMP/counts.txt"
-          diff -u research/detector/counts.txt "$RUNNER_TEMP/counts.txt"
-      - run: sh diagnostics/consumer.sh --pack
-      - run: node diagnostics/long.mjs 20
-      - run: node diagnostics/speech-long.mjs 20
-      - if: inputs.endurance
+          git diff --exit-code -- dist
+          test -z "$(git status --porcelain --untracked-files=all -- dist)"
+      - name: Verify the exact package offered for download
         run: |
-          node diagnostics/long.mjs
-          node diagnostics/speech-long.mjs 3600 mixed
-          node diagnostics/speech-long.mjs 3600 separated
-          SPEECH_STEPS=15000 FUZZ_ROUNDS=10000 npm test
-      - run: google-chrome --version
-      - run: |
-          python3 -m http.server 3081 -d site &
-          SYSTEM_CHROME=1 node diagnostics/smoke.mjs http://127.0.0.1:3081/ chromium
-          SYSTEM_CHROME=1 node diagnostics/faults.mjs http://127.0.0.1:3081/ chromium
-      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.endurance
-        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+          mkdir artifacts
+          npm pack --pack-destination artifacts
+          sh diagnostics/consumer.sh "$PWD"/artifacts/*.tgz
+          cd artifacts && sha256sum *.tgz > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
+          name: audio-fusion-${{ github.sha }}
+          path: artifacts/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: tested-site
+          path: site/
+          if-no-files-found: error
+
+  browser:
+    needs: core
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tested-site
           path: site
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Exercise packaged workers and browser failures
+        run: |
+          python3 -m http.server 3081 --bind 127.0.0.1 -d site &
+          trap 'kill "$!"' EXIT
+          url=http://127.0.0.1:3081/
+          curl -fsS --retry 5 --retry-connrefused "$url" >/dev/null
+          node diagnostics/smoke.mjs "$url" ${{ matrix.engine }}
+          node diagnostics/faults.mjs "$url" ${{ matrix.engine }}
+
+  endurance:
+    if: github.event_name == 'workflow_dispatch' && inputs.endurance
+    needs: core
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run test:endurance
+
   deploy:
-    needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.endurance
-    runs-on: ubuntu-latest
+    needs: [core, browser]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
@@ -59,5 +119,12 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tested-site
+          path: site
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: site
       - id: deploy
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

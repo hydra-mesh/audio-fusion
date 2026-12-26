@@ -1,0 +1,17 @@
+# Changelog
+
+## Unreleased
+
+- Reduced false hybrid splits from filtered microphone copies at the start of overlap. This applies to three or more microphones. See the [four-microphone checks](research/detector).
+- Added the MIT license for Audio Fusion and its original documentation. External recordings, models, test dependencies and the demo network adapter retain their own terms.
+- Added clean builds, distribution and license checks, and downloadable npm packages with SHA-256 checksums in Actions.
+- Test the same site in Chromium, Firefox and WebKit before deployment. Benchmarks and diagnostic fixtures remain outside the installable library.
+- Removed historical reports and raw logs from the working tree. [The archive](docs/README.md#archive) preserves the original measurements.
+
+## 0.1.0 development baseline
+
+The [development baseline](https://github.com/hydra-mesh/audio-fusion/tree/176fd4a734e331d3bea0de1f1dc5c5c89a7c3a6d) shipped as Git commits. This version number covers multiple revisions. Pin the full commit to reproduce a result.
+
+- Added timestamped mono mixing, microphone capture, clock correction and worker delivery.
+- Added mixed and separated speech processing and opt-in hybrid separation. The default separator remains the spatial mask.
+- Fixed discontinuities on device changes and added bounded replay during worker recovery.

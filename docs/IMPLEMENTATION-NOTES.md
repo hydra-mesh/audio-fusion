@@ -1,7 +1,5 @@
 # Timing and API reference
 
-The [archived brief](ORIGINAL-ASSIGNMENT.md) is the verbatim implementation assignment retrieved from 9355d3e. This implementation was rebuilt from that brief and the prior conversation summary. The earlier unpushed 53db136, its HANDOVER.md, code and raw results were unavailable. All new measurements apply only to the reconstruction.
-
 ## Core
 
 `createAudioFusion({mode, latencyMs})` creates an independent mixer. Defaults are aligned equal gain and 160 ms. Null, array or primitive options throw TypeError. Unknown modes throw RangeError. Use 0–2000 ms. Allow another frame for interpolation plus the expected arrival delay and jitter. A larger budget can absorb more jitter at the cost of more delay. Call the following methods synchronously.

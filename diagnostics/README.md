@@ -3,7 +3,7 @@
 Run from the repository root with Node 24 after `npm ci && npm run build`.
 All checks drive the [public mixer](../docs/IMPLEMENTATION-NOTES.md) in `dist`.
 Failures exit nonzero. Browser, device and installation instructions are in
-[Verification](../docs/VERIFICATION.md).
+[Testing](../docs/testing.md).
 
 ## Interruptions
 
@@ -176,11 +176,11 @@ node --expose-gc diagnostics/session.mjs 28800
 SPEECH_STEPS=15000 FUZZ_ROUNDS=10000 npm test
 ```
 
-[Clock results](clock-24h.txt) cover 4,320,000 equal-mix blocks with
+[Clock results](https://github.com/hydra-mesh/audio-fusion/blob/176fd4a734e331d3bea0de1f1dc5c5c89a7c3a6d/diagnostics/clock-24h.txt) cover 4,320,000 equal-mix blocks with
 opposite 100 ppm skews. Neither source lost a packet or reset. Maximum
 sample error after warmup was 1.49 × 10⁻⁸ and peak queue depth was 9.
 
-[Session results](session-8h.jsonl) cover 1,440,000 public separated
+[Session results](https://github.com/hydra-mesh/audio-fusion/blob/176fd4a734e331d3bea0de1f1dc5c5c89a7c3a6d/diagnostics/session-8h.jsonl) cover 1,440,000 public separated
 pulls, 16 and 48 kHz, opposite 100 ppm skews and four rotating phases
 of tones and silence. The second source unregisters for two seconds
 each minute and goes silent for two minutes every ten minutes. Rejoins

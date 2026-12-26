@@ -35,7 +35,7 @@ node diagnostics/long.mjs 20
 
 The consumer installs into a fresh ESM project, runs the first README example for 50 pulls, checks a known sample and module files, and type-checks with strict NodeNext. The README pins the implementation commit. Subsequent commits add review material and checks. See [recognition reproduction](../research/README.md) and [browser setup](BROWSERS.md) for separate dependencies.
 
-**Actions** runs one Ubuntu build on PRs and main pushes. The build checks distribution drift, Node tests, the packed consumer, short replay and runner Chrome. A deliberate failing assertion produced npm test exit 1 locally. The shell propagates failure and the job has no continue-on-error. Only main can publish Pages. Once the workflow is on main, select **Test and deploy → Run workflow → endurance** for the separate long check without deployment. Read the log for the four-hour step in the build job. Hardware checks remain manual.
+See the [current CI and test matrix](testing.md) for browser, endurance and publishing checks.
 
 ## Two laptops and two speakers
 

@@ -1,5 +1,39 @@
 {
-  "name":"@hydra-mesh/audio-fusion","version":"0.1.0","type":"module","files":["dist"],"main":"./dist/index.js","types":"./dist/index.d.ts","exports":{".":{"types":"./dist/index.d.ts","import":"./dist/index.js"}},
-  "scripts":{"build":"tsc && cp src/meter.js dist/","test":"node --test tests/*.test.js","site":"npm run build && npm run build --prefix demo && mkdir -p site && cp -r dist demo/index.html demo/style.css demo/app.js demo/benchmark.js demo/peer.js demo/THIRD-PARTY-NOTICES.md site/"},
-  "devDependencies":{"@hydra-mesh/benchmark-data":"github:hydra-mesh/benchmark-data#cb6391416942074370ccc34032a517dc07bd0b28","typescript":"5.9.3","playwright":"1.56.1"}
+  "name": "@hydra-mesh/audio-fusion",
+  "version": "0.1.0",
+  "description": "Browser microphone synchronization, mixing and optional speech separation with 16 kHz mono output",
+  "author": "Sander van Damme",
+  "license": "MIT",
+  "homepage": "https://hydra-mesh.github.io/audio-fusion/",
+  "repository": "github:hydra-mesh/audio-fusion",
+  "bugs": "https://github.com/hydra-mesh/audio-fusion/issues",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "site": "npm run build && npm run build --prefix demo && node scripts/site.mjs",
+    "lint": "tsc --noEmit && publint --strict",
+    "test": "npm run build && node --test tests/*.test.js",
+    "test:consumer": "sh diagnostics/consumer.sh --pack",
+    "test:extended": "SPEECH_STEPS=15000 FUZZ_ROUNDS=10000 node --test tests/*.test.js",
+    "test:detector": "node scripts/detector.mjs",
+    "test:browser": "node diagnostics/smoke.mjs && node diagnostics/faults.mjs",
+    "test:endurance": "node diagnostics/long.mjs && node diagnostics/speech-long.mjs 3600 mixed && node diagnostics/speech-long.mjs 3600 separated && node --expose-gc diagnostics/session.mjs 3600 hybrid"
+  },
+  "devDependencies": {
+    "@hydra-mesh/benchmark-data": "github:hydra-mesh/benchmark-data#cb6391416942074370ccc34032a517dc07bd0b28",
+    "playwright": "1.56.1",
+    "publint": "0.3.25",
+    "typescript": "5.9.3"
+  }
 }
