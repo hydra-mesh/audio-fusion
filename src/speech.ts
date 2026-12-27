@@ -492,20 +492,26 @@ export class SpeechProcessor {
     return {...base,channels:[{focus:null,pcm}]}
   }
 }
+
 /** Gain in dB to apply to measured. Both clips must contain the same
  * steady calibration sound at the same acoustic level, mono at 16 kHz. */
 export function estimateInputGainDb(reference:Float32Array, measured:Float32Array):number{
-  if(!(reference instanceof Float32Array) || !(measured instanceof Float32Array))
+  if(!ArrayBuffer.isView(reference) || !ArrayBuffer.isView(measured) ||
+    !(reference instanceof Float32Array) || !(measured instanceof Float32Array))
     throw new TypeError('Expected Float32Array recordings')
-  if(reference.length!==measured.length || reference.length<16000)
+  // A typed array may have its own misleading length property. Read the
+  // intrinsic once so validation and estimation always inspect the same span.
+  const lengthOf=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Float32Array.prototype),'length')!.get!
+  const length=lengthOf.call(reference)
+  if(length!==lengthOf.call(measured) || length<16000)
     throw new RangeError('Expected matching recordings of at least one second')
   for(const clip of [reference,measured]){
-    for(let i=0;i<clip.length;i++)
+    for(let i=0;i<length;i++)
       if(!Number.isFinite(clip[i]) || Math.abs(clip[i])>=.999)
         throw new RangeError('Invalid or clipped calibration recording')
   }
-  const frames=Math.floor(reference.length/320)
-  const ratios:number[]=[]
+  const frames=Math.floor(length/320)
+  const ratios:number[]=[],lags:number[]=[]
   // Bound the lag search cost for long recordings. Check up to 200
   // evenly spaced frames, allowing 5 ms delay in either direction.
   const count=Math.min(frames,200)
@@ -514,7 +520,7 @@ export function estimateInputGainDb(reference:Float32Array, measured:Float32Arra
     let sum=0
     for(let i=start+80;i<start+240;i++)sum+=reference[i]
     const mean=sum/160
-    let best=.64,ratio=0
+    let best=.64,ratio=0,delay=0
     for(let lag=-80;lag<=80;lag++){
       let total=0
       for(let i=start+80;i<start+240;i++)total+=measured[i+lag]
@@ -526,13 +532,18 @@ export function estimateInputGainDb(reference:Float32Array, measured:Float32Arra
       }
       if(Math.min(aa,bb)<160*1e-8)continue
       const score=ab*ab/(aa*bb)
-      if(score>best){best=score;ratio=aa/bb}
+      if(score>best){best=score;ratio=aa/bb;delay=lag}
     }
-    if(ratio)ratios.push(10*Math.log10(ratio))
+    if(ratio){ratios.push(10*Math.log10(ratio));lags.push(delay)}
   }
   if(ratios.length<count*.8)throw new RangeError('Insufficient shared calibration signal')
   ratios.sort((a,b)=>a-b)
   const n=ratios.length,middle=Math.floor(n/2)
+  // Unrelated hum can match in each short window at wildly different lags.
+  // Allow 2 ms of drift across the central 80% of matched windows.
+  lags.sort((a,b)=>a-b)
+  if(lags[Math.floor(.9*n)]-lags[Math.floor(.1*n)]>32)
+    throw new RangeError('Unstable calibration delay')
   const gain=(ratios[middle]+ratios[n-1-middle])/2
   if(ratios[Math.floor(.9*n)]-ratios[Math.floor(.1*n)]>2)
     throw new RangeError('Inconsistent calibration levels')

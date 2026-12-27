@@ -21,7 +21,7 @@ No aligned microphone output is exposed.
 ## Matching microphone sensitivity
 
 Before the session, place the microphones together at equal distance and
-orientation to a steady shared calibration source. Record the same interval
+orientation to a steady shared broadband source. Record the same interval
 on each device. Use at least one second of synchronized mono 16 kHz Float32
 PCM. Keep device gain fixed and avoid clipping or automatic gain changes.
 Choose one reference device. For each other microphone, pass the reference
@@ -42,7 +42,7 @@ The estimator runs once outside the live callback. It checks up to 200
 evenly spaced 20 ms frames, removes DC, searches ±5 ms of lag and takes
 the median of matched power ratios in dB. At least 80% of frames must
 exceed 0.8 absolute correlation and the central 80% of ratios must span
-at most 2 dB. Invalid samples, peaks at or above 0.999, inadequate matches,
+at most 2 dB. The central 80% of matched delays must span at most 2 ms. Avoid pure tones or mains hum. Invalid samples, peaks at or above 0.999, inadequate matches,
 unstable levels or corrections outside ±18 dB raise RangeError. Invalid
 recording types raise TypeError. Repeat a failed measurement or omit the
 correction. A local noise source can pass these checks with a biased

@@ -95,3 +95,31 @@ test('calibration refuses invalid, clipped, silent and constant recordings',()=>
     assert.throws(()=>estimateInputGainDb(ref,x),RangeError)
   }
 })
+
+test('spoofing the length of calibration input cannot yield a nonfinite trim',()=>{
+  const fake=Object.defineProperty(new Float32Array(10),'length',{value:undefined})
+  assert.throws(()=>estimateInputGainDb(fake,fake),RangeError)
+  const proxy=new Proxy(new Float32Array(16000),{})
+  assert.throws(()=>estimateInputGainDb(proxy,proxy),TypeError)
+})
+
+test('independent electrical hum cannot stand in for shared calibration audio',()=>{
+  const hum=hz=>Float32Array.from({length:16000},(_,i)=>.1*Math.sin(2*Math.PI*hz*i/16000))
+  for(const [a,b] of [[50,60],[100,120]])assert.throws(()=>estimateInputGainDb(hum(a),hum(b)),RangeError)
+})
+
+test('seeded gain, offset, lag and polarity trials recover only shared signals',()=>{
+  let seed=4232355
+  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**31-1)
+  for(let trial=0;trial<120;trial++){
+    const lag=Math.round(80*random()),db=trial<2?(trial?18:-18):17*random()
+    const offset=.1*random(),scale=(trial%2?-1:1)*10**(db/20)
+    const n=16000+Math.floor((1+random())*4000)
+    const x=Float32Array.from({length:n+160},()=>.03*random())
+    const ref=x.slice(80,n+80)
+    const other=ref.map((_,i)=>x[i+80+lag]*scale+(trial<2?0:offset))
+    assert.ok(Math.abs(estimateInputGainDb(ref,other)+db)<1e-4)
+  }
+  const ref=Float32Array.from({length:16000},()=>random()*.2)
+  for(let i=0;i<24;i++)assert.throws(()=>estimateInputGainDb(ref,ref.map(()=>.2*random())),RangeError)
+})
