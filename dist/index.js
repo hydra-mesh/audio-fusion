@@ -1,5 +1,5 @@
 import { SpeechProcessor, speechSettings } from './speech.js';
-export { resolveSpeechOptions } from './speech.js';
+export { resolveSpeechOptions, estimateInputGainDb } from './speech.js';
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 // Leave enough precision for sample positions on a 16 kHz timeline.
 const validTime = (ms) => Number.isFinite(ms) && Math.abs(ms) <= Number.MAX_SAFE_INTEGER / 16;
@@ -107,6 +107,7 @@ class Source {
     id;
     rate;
     speech;
+    trim;
     queue = new Map();
     // Only recycle a private packet after it leaves the interpolation window.
     spare;
@@ -131,10 +132,11 @@ class Source {
     weight = 1;
     block = new Float32Array(320);
     resample;
-    constructor(id, rate, speech) {
+    constructor(id, rate, speech, trim) {
         this.id = id;
         this.rate = rate;
         this.speech = speech;
+        this.trim = trim;
     }
     /** Validate a packet before changing the clock or replacing queued audio. */
     push({ seq, time, pcm }, naive) {
@@ -183,6 +185,12 @@ class Source {
             if (seq < oldest)
                 return;
             this.release(oldest);
+        }
+        // Correct known microphone sensitivity after capture clipping, before
+        // filtering and level estimation. Never normalize by a speaker's loudness.
+        if (this.trim !== 1) {
+            for (let i = 0; i < samples.length; i++)
+                samples[i] = clamp(samples[i] * this.trim, -1, 1);
         }
         if (this.resample) {
             this.resample.convertPacket(samples, packet);
@@ -271,10 +279,10 @@ export function createAudioFusion(options = {}) {
 export function createSpeechFusion(options = {}) {
     const config = speechSettings(options);
     const processor = new SpeechProcessor(config);
-    return engine(settings({ latencyMs: config.latencyMs }), (sources, _live, time) => processor.process(sources, time), (id) => processor.clear(id));
+    return engine(settings({ latencyMs: config.latencyMs }), (sources, _live, time) => processor.process(sources, time), (id) => processor.clear(id), config.inputGainDb);
 }
 /** Share clock recovery and buffering without exposing aligned recordings. */
-function engine({ mode, latencyMs }, render, reset) {
+function engine({ mode, latencyMs }, render, reset, gains) {
     const sources = new Map();
     let stopped = false, last = -Infinity, requested = -Infinity;
     function active() { if (stopped)
@@ -284,7 +292,8 @@ function engine({ mode, latencyMs }, render, reset) {
         addSource(id, rate) {
             active();
             validateSource(id, rate, sources.has(id));
-            sources.set(id, new Source(id, rate, !!reset));
+            const db = gains && Object.hasOwn(gains, id) ? gains[id] : 0;
+            sources.set(id, new Source(id, rate, !!reset, 10 ** (db / 20)));
         },
         /** Forget the source and its queued audio. */
         removeSource(id) { if (sources.delete(id))

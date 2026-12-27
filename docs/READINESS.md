@@ -6,6 +6,14 @@ before opening a split with three or more inputs. Public signal processing defau
 experiments feed timestamped packets directly, so they bypass browser
 capture and worker timing. No transcription model is loaded by the package.
 
+## Microphone sensitivity
+
+In the [four-device calibration replay](../research/rooms/calibration.md)
+a sensitivity mismatch reduced quiet hits from 34 to 12 of 85. Matching
+the devices restored the original 34. This only repairs the simulated
+level mismatch. Keep the uncalibrated baseline when devices cannot share
+a trustworthy reference recording.
+
 ## Device input and overlap follow-up
 
 With [synthetic high-frequency interference](../research/resampling),

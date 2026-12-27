@@ -1,5 +1,5 @@
 import {SpeechProcessor,speechSettings,type SpeechOptions,type SpeechBlock} from './speech.js'
-export {resolveSpeechOptions} from './speech.js'
+export {resolveSpeechOptions,estimateInputGainDb} from './speech.js'
 export type {SpeechOptions,SpeechBlock,Voice} from './speech.js'
 
 export type Options = {mode?: 'adaptive'|'equal'|'naive', latencyMs?: number}
@@ -126,7 +126,7 @@ class Source {
   weight=1
   block=new Float32Array(320)
   private resample?:ReturnType<typeof speechResampler>
-  constructor(readonly id:string, readonly rate:number, private speech:boolean){}
+  constructor(readonly id:string, readonly rate:number, private speech:boolean, private trim:number){}
   /** Validate a packet before changing the clock or replacing queued audio. */
   push({seq,time,pcm}:Frame,naive:boolean){
     if(!Number.isSafeInteger(seq)||seq<0||!validTime(time)||
@@ -163,6 +163,11 @@ class Source {
       this.dropped++
       if(seq<oldest)return
       this.release(oldest)
+    }
+    // Correct known microphone sensitivity after capture clipping, before
+    // filtering and level estimation. Never normalize by a speaker's loudness.
+    if(this.trim!==1){
+      for(let i=0;i<samples.length;i++)samples[i]=clamp(samples[i]*this.trim,-1,1)
     }
     if(this.resample){
       this.resample.convertPacket(samples,packet)
@@ -238,12 +243,12 @@ export function createSpeechFusion(options:SpeechOptions={}){
   const config=speechSettings(options)
   const processor=new SpeechProcessor(config)
   return engine(settings({latencyMs:config.latencyMs}),
-    (sources,_live,time)=>processor.process(sources,time),(id)=>processor.clear(id))
+    (sources,_live,time)=>processor.process(sources,time),(id)=>processor.clear(id),config.inputGainDb)
 }
 
 /** Share clock recovery and buffering without exposing aligned recordings. */
 function engine<T>({mode,latencyMs}:Required<Options>,
-  render:(sources:Source[],live:Source[],time:number)=>T,reset?:(id?:string)=>void){
+  render:(sources:Source[],live:Source[],time:number)=>T,reset?:(id?:string)=>void, gains?:Record<string,number>){
   const sources=new Map<string,Source>()
   let stopped=false,last=-Infinity,requested=-Infinity
   function active(){if(stopped)throw new Error('Stopped')}
@@ -252,7 +257,8 @@ function engine<T>({mode,latencyMs}:Required<Options>,
     addSource(id:string,rate:number){
       active()
       validateSource(id,rate,sources.has(id))
-      sources.set(id,new Source(id,rate,!!reset))
+      const db=gains && Object.hasOwn(gains,id)?gains[id]:0
+      sources.set(id,new Source(id,rate,!!reset,10**(db/20)))
     },
     /** Forget the source and its queued audio. */
     removeSource(id:string){if(sources.delete(id))reset?.(id)},

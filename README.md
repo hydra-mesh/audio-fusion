@@ -76,6 +76,10 @@ mistake reflections for another speaker. Both filters run on CPU.
 At device rates above 16 kHz the speech API filters out high-frequency
 interference before conversion. See [recognition tests and CPU cost](https://github.com/hydra-mesh/audio-fusion/tree/main/research/resampling).
 
+For unequal microphone sensitivity, [measure a shared calibration sound](https://github.com/hydra-mesh/audio-fusion/blob/main/docs/SPEECH.md#matching-microphone-sensitivity)
+with `estimateInputGainDb` and supply optional `inputGainDb` corrections by source ID.
+No calibration runs automatically.
+
 For repeatable trials, `resolveSpeechOptions({ suppression: 0.6, highpassHz: 80 })`
 returns all effective settings and rejects unknown keys. Pass the result to
 either speech factory. See [settings and ranges](https://github.com/hydra-mesh/audio-fusion/blob/main/docs/SPEECH.md)

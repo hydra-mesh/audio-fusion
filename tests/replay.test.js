@@ -15,7 +15,7 @@ test('worker recovery replays private packets once and forgets a removed microph
   t.after(()=>{globalThis.Worker=original})
   const blocks=[],errors=[]
   const overrides={latencyMs:80,output:'separated',separation:'hybrid',
-    highpassHz:275,overlapHoldMs:60,hybridMaxGain:1.5,hybridPowerLimit:1}
+    inputGainDb:{keep:3,drop:-3},highpassHz:275,overlapHoldMs:60,hybridMaxGain:1.5,hybridPowerLimit:1}
   const engine=createLiveSpeechFusion({...overrides,
     onBlock:b=>blocks.push(b),onError:e=>errors.push(e)})
   assert.deepEqual(options,resolveSpeechOptions(overrides))

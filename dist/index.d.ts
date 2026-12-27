@@ -1,5 +1,5 @@
 import { type SpeechOptions, type SpeechBlock } from './speech.js';
-export { resolveSpeechOptions } from './speech.js';
+export { resolveSpeechOptions, estimateInputGainDb } from './speech.js';
 export type { SpeechOptions, SpeechBlock, Voice } from './speech.js';
 export type Options = {
     mode?: 'adaptive' | 'equal' | 'naive';

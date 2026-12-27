@@ -3,6 +3,7 @@ import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {calibrationCases,measureOffsets} from './calibration.mjs'
 
 const [suite,...args]=process.argv.slice(2)
 const hold=process.env.OVERLAP_HOLD_MS
@@ -13,7 +14,8 @@ for(const arg of args){
   const api=await import(pathToFileURL(resolve(path,'index.js')))
   const createSpeechFusion=options=>api.createSpeechFusion(hold===undefined?options:
     api.resolveSpeechOptions({...options,overlapHoldMs:Number(hold)}))
-  builds.push({name,createSpeechFusion})
+  const corrections=suite==='calibration'?await measureOffsets(api.estimateInputGainDb):undefined
+  builds.push({name,createSpeechFusion,corrections})
 }
 assert(builds.length)
 const hop=320
@@ -131,16 +133,17 @@ async function dutch(){
         const j=t-startSample
         return j>=0 && j<pcm.length && rms(pcm.subarray(j,j+hop))>.2*level
       }).length
-      for(const build of builds){
+      const runs=suite==='calibration'?calibrationCases(tracks,builds,scene+'-'+take,builds[0].corrections):builds
+      for(const build of runs){
         const save=process.env.PCM?(out=>out.forEach((pcm,i)=>{
           if(take.includes('ab'[i]))writeFileSync(join(process.env.PCM,[scene,take,build.name,'ab'[i]].join('-')+'.pcm'),pcm)
         })):null
         const mode=['mixed','mask'].includes(build.name)?build.name:'hybrid'
-        replay(tracks,truth,scene+'-'+take,build,mode,save)
+        replay(build.tracks??tracks,truth,scene+'-'+take,build,mode,save)
       }
     }
   }
 }
 
-assert(['ami','game','dutch'].includes(suite))
-await {ami,game,dutch}[suite]()
+assert(['ami','game','dutch','calibration'].includes(suite))
+await {ami,game,dutch,calibration:dutch}[suite]()

@@ -13,6 +13,8 @@ export type SpeechOptions = {
     output?: 'mixed' | 'separated';
     separation?: 'mask' | 'hybrid';
     latencyMs?: number;
+    /** Fixed per-microphone sensitivity correction in dB, from -18 to +18. */
+    inputGainDb?: Record<string, number>;
     suppression?: number;
     dominance?: number;
     /** Low-cut knee in Hz, 0 to 300. Default 93.75. Zero bypasses the low cut. */
@@ -42,6 +44,9 @@ export declare function speechSettings(options: SpeechOptions): {
     overlapHoldMs: number;
     hybridMaxGain: number;
     hybridPowerLimit: number;
+    inputGainDb: {
+        [k: string]: number;
+    };
 };
 /** Validate a standalone experiment configuration and fill all defaults.
  * Reject unknown keys so a misspelled override cannot silently run a baseline.
@@ -68,4 +73,7 @@ export declare class SpeechProcessor {
     /** Render one timestamped block. Keep individual microphone buffers private. */
     process(inputs: Input[], time: number): SpeechBlock;
 }
+/** Gain in dB to apply to measured. Both clips must contain the same
+ * steady calibration sound at the same acoustic level, mono at 16 kHz. */
+export declare function estimateInputGainDb(reference: Float32Array, measured: Float32Array): number;
 export {};

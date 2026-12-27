@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added optional `inputGainDb` per microphone and `estimateInputGainDb` for separate calibration recordings. Unconfigured speech paths keep unity input gain. See [word retention and clipping](research/rooms/calibration.md).
+
 - Filter speech input above 16 kHz before downsampling. The [device-rate comparison](research/resampling) measures word errors and additional processing cost. The core mixer keeps its existing converter.
 - Limit unconfirmed correlated hybrid pairs to 100 ms of hold, respecting shorter settings. Optimize FFT windowing and lag search. See [overlap measurements](research/rooms#confirming-correlated-pairs).
 

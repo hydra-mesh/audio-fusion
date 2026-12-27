@@ -4,7 +4,7 @@ import {createSpeechFusion,resolveSpeechOptions} from '../dist/index.js'
 
 const hybrid={output:'separated',separation:'hybrid'}
 const defaults={
-  output:'mixed',separation:'mask',latencyMs:160,suppression:.8,dominance:3,
+  output:'mixed',separation:'mask',latencyMs:160,suppression:.8,dominance:3,inputGainDb:{},
   highpassHz:93.75,overlapHoldMs:340,hybridMaxGain:4,hybridPowerLimit:2
 }
 

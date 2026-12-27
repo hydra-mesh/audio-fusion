@@ -12,10 +12,48 @@ No aligned microphone output is exposed.
 | latencyMs | 160 | Playout buffer from 0 to 2000 ms, plus a fixed 20 ms analysis delay |
 | suppression | 0.8 | 0 to 1, spectral noise and tail attenuation strength. Independent of the low cut |
 | dominance | 3 | 1 to 16, minimum power ratio for a frequency bin to count as evidence for one seat |
+| inputGainDb | {} | Optional fixed correction per microphone ID, −18 to +18 dB, before conversion and speech analysis |
 | highpassHz | 93.75 | Low-cut knee from 0 to 300 Hz. Zero disables the low cut. Higher values reduce hum and may attenuate low voices |
 | overlapHoldMs | 340 | Maximum pair hold from 0 to 1000 ms in steps of 20 ms after evidence fades. Zero releases immediately |
 | hybridMaxGain | 4 | Maximum shared input amplitude multiplier from 1 to 4. Set to 1 to disable this boost |
 | hybridPowerLimit | 2 | Per-bin output power cap from 1 to 4 times the local cleaned power. 1 allows no extra headroom and 2 allows about 3 dB |
+
+## Matching microphone sensitivity
+
+Before the session, place the microphones together at equal distance and
+orientation to a steady shared calibration source. Record the same interval
+on each device. Use at least one second of synchronized mono 16 kHz Float32
+PCM. Keep device gain fixed and avoid clipping or automatic gain changes.
+Choose one reference device. For each other microphone, pass the reference
+first and its own recording second.
+
+```js
+import { createSpeechFusion, estimateInputGainDb } from '@hydra-mesh/audio-fusion'
+
+const trim = estimateInputGainDb(referenceClip, phoneClip)
+const audio = createSpeechFusion({
+  output: 'separated', separation: 'hybrid', inputGainDb: { phone: trim }
+})
+audio.addSource('reference', 48000)
+audio.addSource('phone', 44100)
+```
+
+The estimator runs once outside the live callback. It checks up to 200
+evenly spaced 20 ms frames, removes DC, searches ±5 ms of lag and takes
+the median of matched power ratios in dB. At least 80% of frames must
+exceed 0.8 absolute correlation and the central 80% of ratios must span
+at most 2 dB. Invalid samples, peaks at or above 0.999, inadequate matches,
+unstable levels or corrections outside ±18 dB raise RangeError. Invalid
+recording types raise TypeError. Repeat a failed measurement or omit the
+correction. A local noise source can pass these checks with a biased
+estimate. Never estimate gain from players sitting at different distances.
+
+The speech factories snapshot the map at creation, including for worker
+recovery. Omitted devices get 0 dB. Rejoining with the same ID reapplies
+the same correction. Recreate the engine after a device or gain change.
+Samples clamp to ±1 before and after the correction. Positive trim can
+introduce clipping and negative trim cannot restore clipped samples.
+The core mixer is unchanged. See [Dutch replay results](../research/rooms/calibration.md).
 
 ## Reproducible transcription experiments
 

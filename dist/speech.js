@@ -346,7 +346,18 @@ export function speechSettings(options) {
     if (!Number.isFinite(hybridPowerLimit) || hybridPowerLimit < 1 || hybridPowerLimit > 4 ||
         (separation !== 'hybrid' && hybridPowerLimit !== 2))
         throw new RangeError('hybridPowerLimit');
-    return { output, separation, latencyMs, suppression, dominance, highpassHz, overlapHoldMs, hybridMaxGain, hybridPowerLimit };
+    const { inputGainDb: gains = {} } = options;
+    if (!gains || typeof gains !== 'object' || Array.isArray(gains) ||
+        (Object.getPrototypeOf(gains) !== null && Object.getPrototypeOf(gains) !== Object.prototype))
+        throw new TypeError('Expected inputGainDb keyed by source ID');
+    const entries = Object.entries(gains);
+    for (const [id, db] of entries) {
+        if (!id || !Number.isFinite(db) || Math.abs(db) > 18)
+            throw new RangeError('inputGainDb');
+    }
+    // Snapshot own keys, including valid microphone IDs such as "__proto__".
+    const inputGainDb = Object.fromEntries(entries);
+    return { output, separation, latencyMs, suppression, dominance, highpassHz, overlapHoldMs, hybridMaxGain, hybridPowerLimit, inputGainDb };
 }
 /** Validate a standalone experiment configuration and fill all defaults.
  * Reject unknown keys so a misspelled override cannot silently run a baseline.
@@ -539,4 +550,62 @@ export class SpeechProcessor {
         this.split.clear();
         return { ...base, channels: [{ focus: null, pcm }] };
     }
+}
+/** Gain in dB to apply to measured. Both clips must contain the same
+ * steady calibration sound at the same acoustic level, mono at 16 kHz. */
+export function estimateInputGainDb(reference, measured) {
+    if (!(reference instanceof Float32Array) || !(measured instanceof Float32Array))
+        throw new TypeError('Expected Float32Array recordings');
+    if (reference.length !== measured.length || reference.length < 16000)
+        throw new RangeError('Expected matching recordings of at least one second');
+    for (const clip of [reference, measured]) {
+        for (let i = 0; i < clip.length; i++)
+            if (!Number.isFinite(clip[i]) || Math.abs(clip[i]) >= .999)
+                throw new RangeError('Invalid or clipped calibration recording');
+    }
+    const frames = Math.floor(reference.length / 320);
+    const ratios = [];
+    // Bound the lag search cost for long recordings. Check up to 200
+    // evenly spaced frames, allowing 5 ms delay in either direction.
+    const count = Math.min(frames, 200);
+    for (let f = 0; f < count; f++) {
+        const start = 320 * Math.floor(f * (frames - 1) / (count - 1));
+        let sum = 0;
+        for (let i = start + 80; i < start + 240; i++)
+            sum += reference[i];
+        const mean = sum / 160;
+        let best = .64, ratio = 0;
+        for (let lag = -80; lag <= 80; lag++) {
+            let total = 0;
+            for (let i = start + 80; i < start + 240; i++)
+                total += measured[i + lag];
+            const offset = total / 160;
+            let aa = 0, bb = 0, ab = 0;
+            for (let i = start + 80; i < start + 240; i++) {
+                const a = reference[i] - mean, b = measured[i + lag] - offset;
+                aa += a * a;
+                bb += b * b;
+                ab += a * b;
+            }
+            if (Math.min(aa, bb) < 160 * 1e-8)
+                continue;
+            const score = ab * ab / (aa * bb);
+            if (score > best) {
+                best = score;
+                ratio = aa / bb;
+            }
+        }
+        if (ratio)
+            ratios.push(10 * Math.log10(ratio));
+    }
+    if (ratios.length < count * .8)
+        throw new RangeError('Insufficient shared calibration signal');
+    ratios.sort((a, b) => a - b);
+    const n = ratios.length, middle = Math.floor(n / 2);
+    const gain = (ratios[middle] + ratios[n - 1 - middle]) / 2;
+    if (ratios[Math.floor(.9 * n)] - ratios[Math.floor(.1 * n)] > 2)
+        throw new RangeError('Inconsistent calibration levels');
+    if (Math.abs(gain) > 18 + 1e-6)
+        throw new RangeError('Calibration gain exceeds 18 dB');
+    return Math.max(-18, Math.min(18, gain));
 }
